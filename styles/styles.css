@@ -355,6 +355,13 @@ button.secondary { /* @boilerplate */
   color: var(--text-color); /* @boilerplate */
 }
 
+/* a button with authored colours (Page Studio's `[…]` options, scripts/page-studio-site.js, set
+   inline): its hover darkens it, as the site's own colours change on hover */
+a.button.has-options:hover,
+a.button.has-options:focus {
+  filter: brightness(0.9);
+}
+
 /* tooltip — authorable via [[tooltip]<a href="#" title="...">text</a>] bracket syntax */
 .tooltip {
   cursor: help;

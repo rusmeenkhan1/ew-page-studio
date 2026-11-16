@@ -5,7 +5,8 @@ export default function decorate(block) {
   // accordions on the same page, and their items, can be targeted individually by
   // analytics/Target requests.
   const blockId = getBlockId('accordion');
-  block.setAttribute('id', blockId);
+  // an authored ID (Page Studio: the block's `id-<name>` option) stays the block's
+  if (!block.id) block.setAttribute('id', blockId);
   block.setAttribute('role', 'region');
   block.setAttribute('aria-label', `Accordion ${blockId}`);
 

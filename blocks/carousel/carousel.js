@@ -24,7 +24,8 @@ function createSlide(row, slideIndex, carouselId) {
 
 export default async function decorate(block) {
   const blockId = getBlockId('carousel');
-  block.setAttribute('id', blockId);
+  // an authored ID (Page Studio: the block's `id-<name>` option) stays the block's
+  if (!block.id) block.setAttribute('id', blockId);
   block.setAttribute('aria-label', `carousel-${blockId}`);
   block.setAttribute('role', 'region');
   block.setAttribute('aria-roledescription', 'Carousel');

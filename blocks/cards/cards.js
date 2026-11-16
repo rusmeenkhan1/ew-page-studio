@@ -4,7 +4,8 @@ import { createCard } from '../card/card.js';
 
 export default function decorate(block) {
   const blockId = getBlockId('cards');
-  block.setAttribute('id', blockId);
+  // an authored ID (Page Studio: the block's `id-<name>` option) stays the block's
+  if (!block.id) block.setAttribute('id', blockId);
   block.setAttribute('aria-label', `Cards for ${blockId}`);
   block.setAttribute('role', 'region');
   block.setAttribute('aria-roledescription', 'Cards');

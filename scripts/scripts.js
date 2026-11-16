@@ -21,6 +21,10 @@ import loadThemeSpreadSheetConfig from './feature-flags/theme-sheet.js';
 import { decorateSpanTags } from './feature-flags/bracket-tags.js';
 import { isVideoLink } from './utils.js';
 import FEATURES from './feature-flags/features.js';
+import {
+  isQuickEdit, markBlockIndexes, decorateAuthoredIds, takeButtonOptions, applyButtonOptions,
+  decorateNewTabLinks, applyNamedBackgrounds, previewEditingCtas,
+} from './page-studio-site.js';
 
 if (window.trustedTypes && window.trustedTypes.createPolicy) {
   const innerTT = window.trustedTypes.createPolicy('tt-inner', {
@@ -299,8 +303,11 @@ function autolinkModals(doc) {
  */
 export function decorateButtons(main) {
   main.querySelectorAll('p a[href]').forEach((a) => {
-    a.title = a.title || a.textContent;
     const p = a.closest('p');
+    // Page Studio: a standalone link's `[key="value", …]` options, taken out of the text first
+    const options = FEATURES.pageStudio ? takeButtonOptions(a, p) : null;
+    if (options) applyButtonOptions(a, options); // its ID and new tab (its look once a button)
+    a.title = a.title || a.textContent;
     const text = a.textContent.trim();
 
     // quick structural checks
@@ -329,6 +336,7 @@ export function decorateButtons(main) {
       a.classList.add('secondary');
       em.replaceWith(a);
     }
+    if (options) applyButtonOptions(a, options); // now a button: its colours, fill and corners
   });
 }
 
@@ -411,13 +419,20 @@ export function decorateSections(main) {
  * @param {Element} main The main element
  */
 export function decorateMain(main) {
+  // Layout view: the page's own blocks numbered as DA counts them, before auto-blocks add others
+  if (FEATURES.pageStudio) markBlockIndexes(main);
   // hopefully forward compatible button decoration
   decorateIcons(main);
   buildAutoBlocks(main);
   decorateSections(main);
+  if (FEATURES.pageStudio) decorateAuthoredIds(main);
   decorateBlocks(main);
   if (FEATURES.nestedSections) decorateNestedSections(main);
   decorateButtons(main);
+  if (FEATURES.pageStudio) {
+    decorateNewTabLinks(main);
+    applyNamedBackgrounds(main); // a background by name: the library sheet's colour (async)
+  }
   a11yLinks(main);
   if (FEATURES.spanTags) decorateSpanTags(main);
 }
@@ -521,6 +536,12 @@ if (window.location.hostname.includes('ue.da.live')) {
   await import(`${window.hlx.codeBasePath}/ue/scripts/ue.js`).then(({ default: ue }) => ue());
 }
 loadPage();
+
+// Layout view: a button being edited keeps its look, and Page Studio outlines what it edits
+if (FEATURES.pageStudio && isQuickEdit()) {
+  previewEditingCtas();
+  import('./page-studio-outline.js').catch(() => {});
+}
 
 /* new DA NX stuff */
 const { searchParams, origin } = new URL(window.location.href);

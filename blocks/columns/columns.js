@@ -5,7 +5,8 @@ export default function decorate(block) {
   decorateCellClass(block);
 
   const blockId = getBlockId('columns');
-  block.setAttribute('id', blockId);
+  // an authored ID (Page Studio: the block's `id-<name>` option) stays the block's
+  if (!block.id) block.setAttribute('id', blockId);
   block.setAttribute('aria-label', `columns-${blockId}`);
   block.setAttribute('role', 'region');
   block.setAttribute('aria-roledescription', 'Columns');

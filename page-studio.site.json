@@ -1,8 +1,8 @@
 {
   "version": 1,
   "capabilities": {
-    "button-options": false,
-    "button-new-tab": false,
+    "button-options": true,
+    "button-new-tab": true,
     "button-icons": "text",
     "icon-path": "/icons/",
     "preview-css": "/styles/styles.css"

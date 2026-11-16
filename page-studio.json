@@ -2,8 +2,8 @@
   "version": 1,
   "generated": "by tools/page-studio/cli/studio.mjs build — edit blocks/*/*.studio.json and page-studio.site.json",
   "capabilities": {
-    "button-options": false,
-    "button-new-tab": false,
+    "button-options": true,
+    "button-new-tab": true,
     "button-icons": "text",
     "icon-path": "/icons/",
     "preview-css": "/styles/styles.css"

@@ -12,7 +12,8 @@ import { DOMPURIFY } from '../../scripts/aem.js';
  */
 export default async function decorate(block) {
   const blockId = getBlockId('table');
-  block.setAttribute('id', blockId);
+  // an authored ID (Page Studio: the block's `id-<name>` option) stays the block's
+  if (!block.id) block.setAttribute('id', blockId);
   block.setAttribute('aria-label', `table-${blockId}`);
   block.setAttribute('role', 'region');
   block.setAttribute('aria-roledescription', 'Table');
