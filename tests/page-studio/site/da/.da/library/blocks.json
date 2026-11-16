@@ -1,572 +1,1009 @@
 {
- "data": {
-  "total": 15,
-  "limit": 15,
-  "offset": 0,
-  "data": [
-   {
-    "name": "Accordion",
-    "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/accordion"
-   },
-   {
-    "name": "Cards",
-    "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/cards"
-   },
-   {
-    "name": "Card Carousel",
-    "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/card-carousel"
-   },
-   {
-    "name": "Carousel",
-    "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/carousel"
-   },
-   {
-    "name": "Columns",
-    "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/columns"
-   },
-   {
-    "name": "Embed",
-    "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/embed"
-   },
-   {
-    "name": "Fragment",
-    "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/fragment"
-   },
-   {
-    "name": "Hero",
-    "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/hero"
-   },
-   {
-    "name": "Quote",
-    "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/quote"
-   },
-   {
-    "name": "Search",
-    "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/search"
-   },
-   {
-    "name": "Section Title",
-    "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/section-title"
-   },
-   {
-    "name": "Table",
-    "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/table"
-   },
-   {
-    "name": "Tabs",
-    "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/tabs"
-   },
-   {
-    "name": "Video",
-    "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/video"
-   },
-   {
-    "name": "Section Metadata",
-    "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/section-metadata"
-   }
+  "data": {
+    "total": 15,
+    "limit": 15,
+    "offset": 0,
+    "data": [
+      {
+        "name": "Accordion",
+        "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/accordion",
+        "content names": "column1 = Question, column2 = Answer",
+        "styles": "",
+        "options": ""
+      },
+      {
+        "name": "Cards",
+        "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/cards",
+        "content names": "image = Card image, heading = Card title, text = Card text, button = Card link",
+        "styles": "",
+        "options": ""
+      },
+      {
+        "name": "Card Carousel",
+        "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/card-carousel",
+        "styles": "",
+        "options": "",
+        "content names": ""
+      },
+      {
+        "name": "Carousel",
+        "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/carousel",
+        "styles": "",
+        "options": "",
+        "content names": ""
+      },
+      {
+        "name": "Columns",
+        "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/columns",
+        "content names": "column1 = Left column, column2 = Right column",
+        "styles": "",
+        "options": ""
+      },
+      {
+        "name": "Embed",
+        "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/embed",
+        "styles": "",
+        "options": "",
+        "content names": ""
+      },
+      {
+        "name": "Fragment",
+        "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/fragment",
+        "styles": "",
+        "options": "",
+        "content names": ""
+      },
+      {
+        "name": "Hero",
+        "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/hero",
+        "content names": "image = Background image, heading = Headline, text = Intro, button = Call to action",
+        "styles": "",
+        "options": ""
+      },
+      {
+        "name": "Quote",
+        "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/quote",
+        "styles": "",
+        "options": "",
+        "content names": ""
+      },
+      {
+        "name": "Search",
+        "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/search",
+        "styles": "",
+        "options": "",
+        "content names": ""
+      },
+      {
+        "name": "Section Title",
+        "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/section-title",
+        "styles": "",
+        "options": "",
+        "content names": ""
+      },
+      {
+        "name": "Table",
+        "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/table",
+        "styles": "",
+        "options": "",
+        "content names": ""
+      },
+      {
+        "name": "Tabs",
+        "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/tabs",
+        "content names": "column1 = Tab label, column2 = Tab content",
+        "styles": "",
+        "options": ""
+      },
+      {
+        "name": "Video",
+        "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/video",
+        "styles": "",
+        "options": "",
+        "content names": ""
+      },
+      {
+        "name": "Section Metadata",
+        "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks/section-metadata",
+        "styles": "",
+        "options": "",
+        "content names": ""
+      }
+    ],
+    ":colWidths": [
+      180,
+      640
+    ]
+  },
+  "properties": {
+    "total": 47,
+    "offset": 0,
+    "limit": 47,
+    "data": [
+      {
+        "property": "Background colour",
+        "applies to": "section",
+        "choices": "Light grey = #f8f8f8, Grey = #d3d3d3, Dark grey = #505050, Link blue = #3b63fb, Deep blue = #1d3ecf",
+        "pick": "colour",
+        "description": "Painted behind the section (the site reads background-color).",
+        "key": "background-color"
+      },
+      {
+        "property": "Background image",
+        "applies to": "section",
+        "choices": "\"An image address (https://…)\"",
+        "pick": "text",
+        "description": "A picture behind the section content.",
+        "key": "background-image"
+      },
+      {
+        "property": "Section id",
+        "applies to": "section",
+        "choices": "e.g. help",
+        "pick": "text",
+        "description": "Lets a link jump here (#help); [#help] in another section repeats it there.",
+        "key": "id"
+      },
+      {
+        "property": "Layout",
+        "applies to": "section layout",
+        "choices": "Light background = light, Highlight, Centre text = center, Centre on mobile only = center-mobile, Centre on desktop only = center-desktop, Hide on mobile = hide-mobile, Hide on desktop = hide-desktop, Brand text colour = brand-primary",
+        "pick": "any",
+        "description": "Classes on the section, styled by styles/styles.css. | light=Grey background, extra space above and below. | highlight=Styled like Light background. | center=Centres the text of the whole section.",
+        "key": ""
+      },
+      {
+        "property": "Text alignment",
+        "applies to": "accordion, cards, card-carousel, carousel, columns, hero, quote, tabs, table",
+        "choices": "Left = left, Centre = center, Right = right",
+        "pick": "one",
+        "description": "center=Centres the block text (lists stay left-aligned). | The text alignment on every screen size.",
+        "key": "alignment"
+      },
+      {
+        "property": "Alignment by screen size",
+        "applies to": "accordion, cards, card-carousel, carousel, columns, hero, quote, tabs, table",
+        "choices": "Centre on mobile only = center-mobile, Centre on desktop only = center-desktop, Left on desktop only = left-desktop, Right on desktop only = right-desktop",
+        "pick": "any",
+        "description": "",
+        "key": "responsive-alignment"
+      },
+      {
+        "property": "Text colour",
+        "applies to": "accordion, cards, card-carousel, carousel, columns, hero, quote, tabs, table",
+        "choices": "Brand primary = brand-primary, Brand secondary = brand-secondary",
+        "pick": "one",
+        "description": "",
+        "key": "text-colour"
+      },
+      {
+        "property": "Visibility",
+        "applies to": "all blocks except fragment",
+        "choices": "Hide on mobile = hide-mobile, Hide on desktop = hide-desktop",
+        "pick": "any",
+        "description": "hide-mobile=Shown from 900px wide. | hide-desktop=Shown below 900px.",
+        "key": "visibility"
+      },
+      {
+        "property": "Accordion style",
+        "applies to": "accordion",
+        "choices": "Flush = flush",
+        "pick": "one",
+        "description": "flush=Lines between the items, no boxes.",
+        "key": "accordion-style"
+      },
+      {
+        "property": "Accordion options",
+        "applies to": "accordion",
+        "choices": "Compact = compact, Plus sign = plus",
+        "pick": "any",
+        "description": "compact=No space between the items. | plus=A plus / minus sign instead of the arrow.",
+        "key": "accordion-options"
+      },
+      {
+        "property": "Table style",
+        "applies to": "table",
+        "choices": "Striped = striped, Bordered = bordered",
+        "pick": "any",
+        "description": "striped=Shades every other row. | bordered=Draws a line round every cell.",
+        "key": "rows"
+      },
+      {
+        "property": "Header row",
+        "applies to": "table",
+        "choices": "No header = no-header",
+        "pick": "any",
+        "description": "no-header=The first row is a normal row, not a header.",
+        "key": "header"
+      },
+      {
+        "property": "Table options",
+        "applies to": "table",
+        "choices": "Compact rows = compact, Bold first column = first-column, Centred cells = centered",
+        "pick": "any",
+        "description": "",
+        "key": "table-options"
+      },
+      {
+        "property": "Header style",
+        "applies to": "table",
+        "choices": "Dark header = header-dark",
+        "pick": "one",
+        "description": "header-dark=White text on a dark header row.",
+        "key": "header-style"
+      },
+      {
+        "property": "Search style",
+        "applies to": "search",
+        "choices": "Minimal",
+        "pick": "one",
+        "description": "minimal=Only the search field, no result images.",
+        "key": ""
+      },
+      {
+        "property": "Search box",
+        "applies to": "search",
+        "choices": "Large = large, Rounded = rounded",
+        "pick": "any",
+        "description": "large=A bigger field and text. | rounded=A pill-shaped field.",
+        "key": "search-box"
+      },
+      {
+        "property": "Results",
+        "applies to": "search",
+        "choices": "List = list",
+        "pick": "one",
+        "description": "list=One result per row, its image beside the text.",
+        "key": "results"
+      },
+      {
+        "property": "Playback",
+        "applies to": "video",
+        "choices": "Autoplay = autoplay",
+        "pick": "any",
+        "description": "autoplay=Plays at once, muted and looping (when the visitor allows motion).",
+        "key": "playback"
+      },
+      {
+        "property": "Size",
+        "applies to": "video, embed",
+        "choices": "Small = small, Wide = wide",
+        "pick": "one",
+        "description": "small=At most 560px wide. | wide=The full content width. | Default: at most 900px (video) or 800px (embed).",
+        "key": "size"
+      },
+      {
+        "property": "Frame",
+        "applies to": "video, embed",
+        "choices": "Rounded corners = rounded, Shadow = shadow",
+        "pick": "any",
+        "description": "",
+        "key": "frame"
+      },
+      {
+        "property": "Cards per row",
+        "applies to": "cards",
+        "choices": "Two per row = two-up, Three per row = three-up, Four per row = four-up",
+        "pick": "one",
+        "description": "From 900px wide (two per row from 600px). | Default: as many as fit.",
+        "key": "layout"
+      },
+      {
+        "property": "Card style",
+        "applies to": "cards",
+        "choices": "Borderless = borderless, Text on image = overlay, Image beside text = horizontal",
+        "pick": "one",
+        "description": "borderless=No border or background. | overlay=The text sits on the image, on a dark fade. | horizontal=One card per row, its image on the left.",
+        "key": "card-style"
+      },
+      {
+        "property": "Card options",
+        "applies to": "cards, card-carousel",
+        "choices": "Shadow = shadow, Rounded corners = rounded",
+        "pick": "any",
+        "description": "",
+        "key": "card-options"
+      },
+      {
+        "property": "Column style",
+        "applies to": "columns",
+        "choices": "Boxed = boxed, Divided = divided",
+        "pick": "one",
+        "description": "boxed=Each text column on a light panel. | divided=A line between the columns.",
+        "key": "column-style"
+      },
+      {
+        "property": "Column widths",
+        "applies to": "columns",
+        "choices": "Wide image = image-wide, Wide text = text-wide",
+        "pick": "one",
+        "description": "image-wide=The image column takes two thirds. | text-wide=The text takes two thirds. | From 900px wide.",
+        "key": "widths"
+      },
+      {
+        "property": "Vertical alignment",
+        "applies to": "columns",
+        "choices": "Top = align-top, Bottom = align-bottom",
+        "pick": "one",
+        "description": "Default: columns are centred on each other.",
+        "key": "vertical-alignment"
+      },
+      {
+        "property": "Hero style",
+        "applies to": "hero",
+        "choices": "Centred = centered, Image beside text = split",
+        "pick": "one",
+        "description": "centered=Text in the middle of the image. | split=The image beside the text, not behind it.",
+        "key": "hero-style"
+      },
+      {
+        "property": "Image side",
+        "applies to": "hero (Image beside text)",
+        "choices": "Image on the left = image-left",
+        "pick": "any",
+        "description": "Only for Image beside text: the image goes on the left.",
+        "key": "image-side"
+      },
+      {
+        "property": "Height",
+        "applies to": "hero",
+        "choices": "Short = short, Tall = tall",
+        "pick": "one",
+        "description": "",
+        "key": "height"
+      },
+      {
+        "property": "Image overlay",
+        "applies to": "hero",
+        "choices": "Dark overlay = dark-overlay",
+        "pick": "any",
+        "description": "dark-overlay=Darkens the image so white text reads on any picture.",
+        "key": "overlay"
+      },
+      {
+        "property": "Quote style",
+        "applies to": "quote",
+        "choices": "Large = large, Boxed = boxed, Bordered = bordered",
+        "pick": "one",
+        "description": "large=A big pull quote. | boxed=On a light panel. | bordered=A coloured line on its left.",
+        "key": "quote-style"
+      },
+      {
+        "property": "Tab style",
+        "applies to": "tabs",
+        "choices": "Pills = pills, Underline = underline, Vertical = vertical",
+        "pick": "one",
+        "description": "pills=Rounded tabs. | underline=A line under the open tab. | vertical=Tabs in a column on the left (from 900px).",
+        "key": "tab-style"
+      },
+      {
+        "property": "Slide text",
+        "applies to": "carousel",
+        "choices": "Light box = light, Below the image = content-below",
+        "pick": "one",
+        "description": "light=A light box on the image. | content-below=The text under the image, not on it.",
+        "key": "text-box"
+      },
+      {
+        "property": "Slide height",
+        "applies to": "carousel",
+        "choices": "Compact = compact",
+        "pick": "any",
+        "description": "compact=Shorter slides.",
+        "key": "slide-height"
+      },
+      {
+        "property": "Content names",
+        "applies to": "carousel, card-carousel",
+        "choices": "image = Slide image, heading = Slide title, text = Slide text",
+        "pick": "names",
+        "description": "",
+        "key": ""
+      },
+      {
+        "property": "Cards in view",
+        "applies to": "card-carousel",
+        "choices": "Two in view = two-up, Three in view = three-up, Four in view = four-up",
+        "pick": "one",
+        "description": "From 900px wide. | Default: as many as fit.",
+        "key": "layout"
+      },
+      {
+        "property": "Card style",
+        "applies to": "card-carousel",
+        "choices": "Borderless = borderless, Text on image = overlay",
+        "pick": "one",
+        "description": "borderless=No border or background. | overlay=The text sits on the image, on a dark fade.",
+        "key": "card-style"
+      },
+      {
+        "property": "Title style",
+        "applies to": "section-title",
+        "choices": "Underline = underline, Line on the left = bordered, Divider below = divider",
+        "pick": "one",
+        "description": "underline=A short coloured bar under the title. | bordered=A coloured line on the left. | divider=A thin rule under the title and subtitle.",
+        "key": "title-style"
+      },
+      {
+        "property": "Subtitle",
+        "applies to": "section-title",
+        "choices": "Subtitle above = subtitle-above, Capitals = uppercase",
+        "pick": "any",
+        "description": "subtitle-above=The subtitle above the title, as an eyebrow. | uppercase=The subtitle in capitals.",
+        "key": "subtitle-style"
+      },
+      {
+        "property": "Heading level",
+        "applies to": "section-title",
+        "choices": "H1, H2, H3, H4, H5, H6, Paragraph = p",
+        "pick": "list",
+        "description": "The title's heading level (one H1 per page).",
+        "key": "title-type"
+      },
+      {
+        "property": "Title size",
+        "applies to": "section-title",
+        "choices": "XXL, XL, L, M, S, XS",
+        "pick": "list",
+        "description": "",
+        "key": "title-size"
+      },
+      {
+        "property": "Alignment",
+        "applies to": "section-title",
+        "choices": "Left, Centre = center, Right",
+        "pick": "list",
+        "description": "",
+        "key": "alignment"
+      },
+      {
+        "property": "Text colour",
+        "applies to": "section-title",
+        "choices": "Text, Dark, Light, Link, Link hover, Background",
+        "pick": "list",
+        "description": "One of the site's colour tokens.",
+        "key": "text-color"
+      },
+      {
+        "property": "Subtitle",
+        "applies to": "section-title",
+        "choices": "\"Type the subtitle (e.g. Everything we offer)\"",
+        "pick": "text",
+        "description": "",
+        "key": "subtitle"
+      },
+      {
+        "property": "Subtitle size",
+        "applies to": "section-title",
+        "choices": "XXL, XL, L, M, S, XS",
+        "pick": "list",
+        "description": "",
+        "key": "subtitle-size"
+      },
+      {
+        "property": "Fragment style",
+        "applies to": "fragment",
+        "choices": "Boxed = boxed, Line on the left = bordered",
+        "pick": "one",
+        "description": "boxed=The fragment on a light panel. | bordered=A coloured line on its left.",
+        "key": "fragment-style"
+      },
+      {
+        "property": "Width",
+        "applies to": "fragment",
+        "choices": "Narrow = narrow",
+        "pick": "any",
+        "description": "narrow=At most 800px wide, centred.",
+        "key": "width"
+      }
+    ],
+    ":colWidths": [
+      192,
+      420,
+      420,
+      100,
+      420,
+      164
+    ]
+  },
+  "options": {
+    "total": 53,
+    "limit": 53,
+    "offset": 0,
+    "data": [
+      {
+        "key": "style",
+        "blocks": "section-metadata",
+        "values": "Light background=light | Highlight=highlight | Centre text=center | Centre on mobile only=center-mobile | Centre on desktop only=center-desktop | Hide on mobile=hide-mobile | Hide on desktop=hide-desktop | Brand text colour=brand-primary",
+        "type": "multi",
+        "label": "Section style",
+        "when": "",
+        "description": "light=Grey background, extra space above and below. | highlight=Styled like Light background. | center=Centres the text of the whole section. | Classes on the section, styled by styles/styles.css."
+      },
+      {
+        "key": "background-color",
+        "blocks": "section-metadata",
+        "values": "Light grey=#f8f8f8 | Grey=#d3d3d3 | Dark grey=#505050 | Link blue=#3b63fb | Deep blue=#1d3ecf",
+        "type": "colour",
+        "label": "Background colour",
+        "when": "",
+        "description": "Painted behind the section (the site reads background-color)."
+      },
+      {
+        "key": "background-image",
+        "blocks": "section-metadata",
+        "values": "An image address (https://…)",
+        "type": "",
+        "label": "Background image",
+        "when": "",
+        "description": "A picture behind the section content."
+      },
+      {
+        "key": "id",
+        "blocks": "section-metadata",
+        "values": "e.g. help",
+        "type": "",
+        "label": "Section id",
+        "when": "",
+        "description": "Lets a link jump here (#help); [#help] in another section repeats it there."
+      },
+      {
+        "key": "alignment",
+        "blocks": "accordion, cards, card-carousel, carousel, columns, hero, quote, tabs, table",
+        "values": "Left=left | Centre=center | Right=right",
+        "type": "variant",
+        "label": "Text alignment",
+        "when": "",
+        "description": "center=Centres the block text (lists stay left-aligned). | The text alignment on every screen size."
+      },
+      {
+        "key": "responsive-alignment",
+        "blocks": "accordion, cards, card-carousel, carousel, columns, hero, quote, tabs, table",
+        "values": "Centre on mobile only=center-mobile | Centre on desktop only=center-desktop | Left on desktop only=left-desktop | Right on desktop only=right-desktop",
+        "type": "variants",
+        "label": "Alignment by screen size",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "text-colour",
+        "blocks": "accordion, cards, card-carousel, carousel, columns, hero, quote, tabs, table",
+        "values": "Brand primary=brand-primary | Brand secondary=brand-secondary",
+        "type": "variant",
+        "label": "Text colour",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "visibility",
+        "blocks": "accordion, cards, card-carousel, carousel, columns, embed, hero, quote, search, section-title, table, tabs, video",
+        "values": "Hide on mobile=hide-mobile | Hide on desktop=hide-desktop",
+        "type": "variants",
+        "label": "Visibility",
+        "when": "",
+        "description": "hide-mobile=Shown from 900px wide. | hide-desktop=Shown below 900px."
+      },
+      {
+        "key": "rows",
+        "blocks": "table",
+        "values": "Striped=striped | Bordered=bordered",
+        "type": "variants",
+        "label": "Table style",
+        "when": "",
+        "description": "striped=Shades every other row. | bordered=Draws a line round every cell."
+      },
+      {
+        "key": "header",
+        "blocks": "table",
+        "values": "No header=no-header",
+        "type": "variants",
+        "label": "Header row",
+        "when": "",
+        "description": "no-header=The first row is a normal row, not a header."
+      },
+      {
+        "key": "variant",
+        "blocks": "search",
+        "values": "Minimal=minimal",
+        "type": "variant",
+        "label": "Search style",
+        "when": "",
+        "description": "minimal=Only the search field, no result images."
+      },
+      {
+        "key": "playback",
+        "blocks": "video",
+        "values": "Autoplay=autoplay",
+        "type": "variants",
+        "label": "Playback",
+        "when": "",
+        "description": "autoplay=Plays at once, muted and looping (when the visitor allows motion)."
+      },
+      {
+        "key": "layout",
+        "blocks": "cards",
+        "values": "Two per row=two-up | Three per row=three-up | Four per row=four-up",
+        "type": "variant",
+        "label": "Cards per row",
+        "when": "",
+        "description": "From 900px wide (two per row from 600px). | Default: as many as fit."
+      },
+      {
+        "key": "card-style",
+        "blocks": "cards",
+        "values": "Borderless=borderless | Text on image=overlay | Image beside text=horizontal",
+        "type": "variant",
+        "label": "Card style",
+        "when": "",
+        "description": "borderless=No border or background. | overlay=The text sits on the image, on a dark fade. | horizontal=One card per row, its image on the left."
+      },
+      {
+        "key": "card-options",
+        "blocks": "cards",
+        "values": "Shadow=shadow | Rounded corners=rounded",
+        "type": "variants",
+        "label": "Card options",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "column-style",
+        "blocks": "columns",
+        "values": "Boxed=boxed | Divided=divided",
+        "type": "variant",
+        "label": "Column style",
+        "when": "",
+        "description": "boxed=Each text column on a light panel. | divided=A line between the columns."
+      },
+      {
+        "key": "widths",
+        "blocks": "columns",
+        "values": "Wide image=image-wide | Wide text=text-wide",
+        "type": "variant",
+        "label": "Column widths",
+        "when": "",
+        "description": "image-wide=The image column takes two thirds. | text-wide=The text takes two thirds. | From 900px wide."
+      },
+      {
+        "key": "vertical-alignment",
+        "blocks": "columns",
+        "values": "Top=align-top | Bottom=align-bottom",
+        "type": "variant",
+        "label": "Vertical alignment",
+        "when": "",
+        "description": "Default: columns are centred on each other."
+      },
+      {
+        "key": "hero-style",
+        "blocks": "hero",
+        "values": "Centred=centered | Image beside text=split",
+        "type": "variant",
+        "label": "Hero style",
+        "when": "",
+        "description": "centered=Text in the middle of the image. | split=The image beside the text, not behind it."
+      },
+      {
+        "key": "image-side",
+        "blocks": "hero",
+        "values": "Image on the left=image-left",
+        "type": "variants",
+        "label": "Image side",
+        "when": "split",
+        "description": "Only for Image beside text: the image goes on the left."
+      },
+      {
+        "key": "height",
+        "blocks": "hero",
+        "values": "Short=short | Tall=tall",
+        "type": "variant",
+        "label": "Height",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "overlay",
+        "blocks": "hero",
+        "values": "Dark overlay=dark-overlay",
+        "type": "variants",
+        "label": "Image overlay",
+        "when": "",
+        "description": "dark-overlay=Darkens the image so white text reads on any picture."
+      },
+      {
+        "key": "quote-style",
+        "blocks": "quote",
+        "values": "Large=large | Boxed=boxed | Bordered=bordered",
+        "type": "variant",
+        "label": "Quote style",
+        "when": "",
+        "description": "large=A big pull quote. | boxed=On a light panel. | bordered=A coloured line on its left."
+      },
+      {
+        "key": "accordion-style",
+        "blocks": "accordion",
+        "values": "Flush=flush",
+        "type": "variant",
+        "label": "Accordion style",
+        "when": "",
+        "description": "flush=Lines between the items, no boxes."
+      },
+      {
+        "key": "accordion-options",
+        "blocks": "accordion",
+        "values": "Compact=compact | Plus sign=plus",
+        "type": "variants",
+        "label": "Accordion options",
+        "when": "",
+        "description": "compact=No space between the items. | plus=A plus / minus sign instead of the arrow."
+      },
+      {
+        "key": "tab-style",
+        "blocks": "tabs",
+        "values": "Pills=pills | Underline=underline | Vertical=vertical",
+        "type": "variant",
+        "label": "Tab style",
+        "when": "",
+        "description": "pills=Rounded tabs. | underline=A line under the open tab. | vertical=Tabs in a column on the left (from 900px)."
+      },
+      {
+        "key": "text-box",
+        "blocks": "carousel",
+        "values": "Light box=light | Below the image=content-below",
+        "type": "variant",
+        "label": "Slide text",
+        "when": "",
+        "description": "light=A light box on the image. | content-below=The text under the image, not on it."
+      },
+      {
+        "key": "layout",
+        "blocks": "card-carousel",
+        "values": "Two in view=two-up | Three in view=three-up | Four in view=four-up",
+        "type": "variant",
+        "label": "Cards in view",
+        "when": "",
+        "description": "From 900px wide. | Default: as many as fit."
+      },
+      {
+        "key": "card-style",
+        "blocks": "card-carousel",
+        "values": "Borderless=borderless | Text on image=overlay",
+        "type": "variant",
+        "label": "Card style",
+        "when": "",
+        "description": "borderless=No border or background. | overlay=The text sits on the image, on a dark fade."
+      },
+      {
+        "key": "card-options",
+        "blocks": "card-carousel",
+        "values": "Shadow=shadow | Rounded corners=rounded",
+        "type": "variants",
+        "label": "Card options",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "table-options",
+        "blocks": "table",
+        "values": "Compact rows=compact | Bold first column=first-column | Centred cells=centered",
+        "type": "variants",
+        "label": "Table options",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "header-style",
+        "blocks": "table",
+        "values": "Dark header=header-dark",
+        "type": "variant",
+        "label": "Header style",
+        "when": "",
+        "description": "header-dark=White text on a dark header row."
+      },
+      {
+        "key": "size",
+        "blocks": "video, embed",
+        "values": "Small=small | Wide=wide",
+        "type": "variant",
+        "label": "Size",
+        "when": "",
+        "description": "small=At most 560px wide. | wide=The full content width. | Default: at most 900px (video) or 800px (embed)."
+      },
+      {
+        "key": "frame",
+        "blocks": "video, embed",
+        "values": "Rounded corners=rounded | Shadow=shadow",
+        "type": "variants",
+        "label": "Frame",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "search-box",
+        "blocks": "search",
+        "values": "Large=large | Rounded=rounded",
+        "type": "variants",
+        "label": "Search box",
+        "when": "",
+        "description": "large=A bigger field and text. | rounded=A pill-shaped field."
+      },
+      {
+        "key": "results",
+        "blocks": "search",
+        "values": "List=list",
+        "type": "variant",
+        "label": "Results",
+        "when": "",
+        "description": "list=One result per row, its image beside the text."
+      },
+      {
+        "key": "title-style",
+        "blocks": "section-title",
+        "values": "Underline=underline | Line on the left=bordered | Divider below=divider",
+        "type": "variant",
+        "label": "Title style",
+        "when": "",
+        "description": "underline=A short coloured bar under the title. | bordered=A coloured line on the left. | divider=A thin rule under the title and subtitle."
+      },
+      {
+        "key": "subtitle-style",
+        "blocks": "section-title",
+        "values": "Subtitle above=subtitle-above | Capitals=uppercase",
+        "type": "variants",
+        "label": "Subtitle",
+        "when": "",
+        "description": "subtitle-above=The subtitle above the title, as an eyebrow. | uppercase=The subtitle in capitals."
+      },
+      {
+        "key": "fragment-style",
+        "blocks": "fragment",
+        "values": "Boxed=boxed | Line on the left=bordered",
+        "type": "variant",
+        "label": "Fragment style",
+        "when": "",
+        "description": "boxed=The fragment on a light panel. | bordered=A coloured line on its left."
+      },
+      {
+        "key": "width",
+        "blocks": "fragment",
+        "values": "Narrow=narrow",
+        "type": "variants",
+        "label": "Width",
+        "when": "",
+        "description": "narrow=At most 800px wide, centred."
+      },
+      {
+        "key": "slide-height",
+        "blocks": "carousel",
+        "values": "Compact=compact",
+        "type": "variants",
+        "label": "Slide height",
+        "when": "",
+        "description": "compact=Shorter slides."
+      },
+      {
+        "key": "title-type",
+        "blocks": "section-title",
+        "values": "H1=h1 | H2=h2 | H3=h3 | H4=h4 | H5=h5 | H6=h6 | Paragraph=p",
+        "type": "",
+        "label": "Heading level",
+        "when": "",
+        "description": "The title's heading level (one H1 per page)."
+      },
+      {
+        "key": "title-size",
+        "blocks": "section-title",
+        "values": "XXL=xxl | XL=xl | L=l | M=m | S=s | XS=xs",
+        "type": "",
+        "label": "Title size",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "alignment",
+        "blocks": "section-title",
+        "values": "Left=left | Centre=center | Right=right",
+        "type": "",
+        "label": "Alignment",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "text-color",
+        "blocks": "section-title",
+        "values": "Text=text | Dark=dark | Light=light | Link=link | Link hover=link-hover | Background=background",
+        "type": "",
+        "label": "Text colour",
+        "when": "",
+        "description": "One of the site's colour tokens."
+      },
+      {
+        "key": "subtitle",
+        "blocks": "section-title",
+        "values": "Type the subtitle (e.g. Everything we offer)",
+        "type": "",
+        "label": "Subtitle",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "subtitle-size",
+        "blocks": "section-title",
+        "values": "XXL=xxl | XL=xl | L=l | M=m | S=s | XS=xs",
+        "type": "",
+        "label": "Subtitle size",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "content",
+        "blocks": "cards",
+        "values": "image=Card image | heading=Card title | text=Card text | button=Card link",
+        "type": "content",
+        "label": "Content names",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "content",
+        "blocks": "hero",
+        "values": "image=Background image | heading=Headline | text=Intro | button=Call to action",
+        "type": "content",
+        "label": "Content names",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "content",
+        "blocks": "accordion",
+        "values": "column1=Question | column2=Answer",
+        "type": "content",
+        "label": "Content names",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "content",
+        "blocks": "tabs",
+        "values": "column1=Tab label | column2=Tab content",
+        "type": "content",
+        "label": "Content names",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "content",
+        "blocks": "carousel, card-carousel",
+        "values": "image=Slide image | heading=Slide title | text=Slide text",
+        "type": "content",
+        "label": "Content names",
+        "when": "",
+        "description": ""
+      },
+      {
+        "key": "content",
+        "blocks": "columns",
+        "values": "column1=Left column | column2=Right column",
+        "type": "content",
+        "label": "Content names",
+        "when": "",
+        "description": ""
+      }
+    ],
+    ":colWidths": [
+      160,
+      300,
+      700,
+      90,
+      200,
+      120,
+      500
+    ]
+  },
+  ":names": [
+    "data",
+    "properties",
+    "options"
   ],
-  ":colWidths": [
-   180,
-   640
-  ]
- },
- "options": {
-  "total": 53,
-  "limit": 53,
-  "offset": 0,
-  "data": [
-   {
-    "key": "style",
-    "blocks": "section-metadata",
-    "values": "Light background=light | Highlight=highlight | Centre text=center | Centre on mobile only=center-mobile | Centre on desktop only=center-desktop | Hide on mobile=hide-mobile | Hide on desktop=hide-desktop | Brand text colour=brand-primary",
-    "type": "multi",
-    "label": "Section style",
-    "when": "",
-    "description": "light=Grey background, extra space above and below. | highlight=Styled like Light background. | center=Centres the text of the whole section. | Classes on the section, styled by styles/styles.css."
-   },
-   {
-    "key": "background-color",
-    "blocks": "section-metadata",
-    "values": "Light grey=#f8f8f8 | Grey=#d3d3d3 | Dark grey=#505050 | Link blue=#3b63fb | Deep blue=#1d3ecf",
-    "type": "colour",
-    "label": "Background colour",
-    "when": "",
-    "description": "Painted behind the section (the site reads background-color)."
-   },
-   {
-    "key": "background-image",
-    "blocks": "section-metadata",
-    "values": "An image address (https://…)",
-    "type": "",
-    "label": "Background image",
-    "when": "",
-    "description": "A picture behind the section content."
-   },
-   {
-    "key": "id",
-    "blocks": "section-metadata",
-    "values": "e.g. help",
-    "type": "",
-    "label": "Section id",
-    "when": "",
-    "description": "Lets a link jump here (#help); [#help] in another section repeats it there."
-   },
-   {
-    "key": "alignment",
-    "blocks": "accordion, cards, card-carousel, carousel, columns, hero, quote, tabs, table",
-    "values": "Left=left | Centre=center | Right=right",
-    "type": "variant",
-    "label": "Text alignment",
-    "when": "",
-    "description": "center=Centres the block text (lists stay left-aligned). | The text alignment on every screen size."
-   },
-   {
-    "key": "responsive-alignment",
-    "blocks": "accordion, cards, card-carousel, carousel, columns, hero, quote, tabs, table",
-    "values": "Centre on mobile only=center-mobile | Centre on desktop only=center-desktop | Left on desktop only=left-desktop | Right on desktop only=right-desktop",
-    "type": "variants",
-    "label": "Alignment by screen size",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "text-colour",
-    "blocks": "accordion, cards, card-carousel, carousel, columns, hero, quote, tabs, table",
-    "values": "Brand primary=brand-primary | Brand secondary=brand-secondary",
-    "type": "variant",
-    "label": "Text colour",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "visibility",
-    "blocks": "accordion, cards, card-carousel, carousel, columns, embed, hero, quote, search, section-title, table, tabs, video",
-    "values": "Hide on mobile=hide-mobile | Hide on desktop=hide-desktop",
-    "type": "variants",
-    "label": "Visibility",
-    "when": "",
-    "description": "hide-mobile=Shown from 900px wide. | hide-desktop=Shown below 900px."
-   },
-   {
-    "key": "rows",
-    "blocks": "table",
-    "values": "Striped=striped | Bordered=bordered",
-    "type": "variants",
-    "label": "Table style",
-    "when": "",
-    "description": "striped=Shades every other row. | bordered=Draws a line round every cell."
-   },
-   {
-    "key": "header",
-    "blocks": "table",
-    "values": "No header=no-header",
-    "type": "variants",
-    "label": "Header row",
-    "when": "",
-    "description": "no-header=The first row is a normal row, not a header."
-   },
-   {
-    "key": "variant",
-    "blocks": "search",
-    "values": "Minimal=minimal",
-    "type": "variant",
-    "label": "Search style",
-    "when": "",
-    "description": "minimal=Only the search field, no result images."
-   },
-   {
-    "key": "playback",
-    "blocks": "video",
-    "values": "Autoplay=autoplay",
-    "type": "variants",
-    "label": "Playback",
-    "when": "",
-    "description": "autoplay=Plays at once, muted and looping (when the visitor allows motion)."
-   },
-   {
-    "key": "layout",
-    "blocks": "cards",
-    "values": "Two per row=two-up | Three per row=three-up | Four per row=four-up",
-    "type": "variant",
-    "label": "Cards per row",
-    "when": "",
-    "description": "From 900px wide (two per row from 600px). | Default: as many as fit."
-   },
-   {
-    "key": "card-style",
-    "blocks": "cards",
-    "values": "Borderless=borderless | Text on image=overlay | Image beside text=horizontal",
-    "type": "variant",
-    "label": "Card style",
-    "when": "",
-    "description": "borderless=No border or background. | overlay=The text sits on the image, on a dark fade. | horizontal=One card per row, its image on the left."
-   },
-   {
-    "key": "card-options",
-    "blocks": "cards",
-    "values": "Shadow=shadow | Rounded corners=rounded",
-    "type": "variants",
-    "label": "Card options",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "column-style",
-    "blocks": "columns",
-    "values": "Boxed=boxed | Divided=divided",
-    "type": "variant",
-    "label": "Column style",
-    "when": "",
-    "description": "boxed=Each text column on a light panel. | divided=A line between the columns."
-   },
-   {
-    "key": "widths",
-    "blocks": "columns",
-    "values": "Wide image=image-wide | Wide text=text-wide",
-    "type": "variant",
-    "label": "Column widths",
-    "when": "",
-    "description": "image-wide=The image column takes two thirds. | text-wide=The text takes two thirds. | From 900px wide."
-   },
-   {
-    "key": "vertical-alignment",
-    "blocks": "columns",
-    "values": "Top=align-top | Bottom=align-bottom",
-    "type": "variant",
-    "label": "Vertical alignment",
-    "when": "",
-    "description": "Default: columns are centred on each other."
-   },
-   {
-    "key": "hero-style",
-    "blocks": "hero",
-    "values": "Centred=centered | Image beside text=split",
-    "type": "variant",
-    "label": "Hero style",
-    "when": "",
-    "description": "centered=Text in the middle of the image. | split=The image beside the text, not behind it."
-   },
-   {
-    "key": "image-side",
-    "blocks": "hero",
-    "values": "Image on the left=image-left",
-    "type": "variants",
-    "label": "Image side",
-    "when": "split",
-    "description": "Only for Image beside text: the image goes on the left."
-   },
-   {
-    "key": "height",
-    "blocks": "hero",
-    "values": "Short=short | Tall=tall",
-    "type": "variant",
-    "label": "Height",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "overlay",
-    "blocks": "hero",
-    "values": "Dark overlay=dark-overlay",
-    "type": "variants",
-    "label": "Image overlay",
-    "when": "",
-    "description": "dark-overlay=Darkens the image so white text reads on any picture."
-   },
-   {
-    "key": "quote-style",
-    "blocks": "quote",
-    "values": "Large=large | Boxed=boxed | Bordered=bordered",
-    "type": "variant",
-    "label": "Quote style",
-    "when": "",
-    "description": "large=A big pull quote. | boxed=On a light panel. | bordered=A coloured line on its left."
-   },
-   {
-    "key": "accordion-style",
-    "blocks": "accordion",
-    "values": "Flush=flush",
-    "type": "variant",
-    "label": "Accordion style",
-    "when": "",
-    "description": "flush=Lines between the items, no boxes."
-   },
-   {
-    "key": "accordion-options",
-    "blocks": "accordion",
-    "values": "Compact=compact | Plus sign=plus",
-    "type": "variants",
-    "label": "Accordion options",
-    "when": "",
-    "description": "compact=No space between the items. | plus=A plus / minus sign instead of the arrow."
-   },
-   {
-    "key": "tab-style",
-    "blocks": "tabs",
-    "values": "Pills=pills | Underline=underline | Vertical=vertical",
-    "type": "variant",
-    "label": "Tab style",
-    "when": "",
-    "description": "pills=Rounded tabs. | underline=A line under the open tab. | vertical=Tabs in a column on the left (from 900px)."
-   },
-   {
-    "key": "text-box",
-    "blocks": "carousel",
-    "values": "Light box=light | Below the image=content-below",
-    "type": "variant",
-    "label": "Slide text",
-    "when": "",
-    "description": "light=A light box on the image. | content-below=The text under the image, not on it."
-   },
-   {
-    "key": "layout",
-    "blocks": "card-carousel",
-    "values": "Two in view=two-up | Three in view=three-up | Four in view=four-up",
-    "type": "variant",
-    "label": "Cards in view",
-    "when": "",
-    "description": "From 900px wide. | Default: as many as fit."
-   },
-   {
-    "key": "card-style",
-    "blocks": "card-carousel",
-    "values": "Borderless=borderless | Text on image=overlay",
-    "type": "variant",
-    "label": "Card style",
-    "when": "",
-    "description": "borderless=No border or background. | overlay=The text sits on the image, on a dark fade."
-   },
-   {
-    "key": "card-options",
-    "blocks": "card-carousel",
-    "values": "Shadow=shadow | Rounded corners=rounded",
-    "type": "variants",
-    "label": "Card options",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "table-options",
-    "blocks": "table",
-    "values": "Compact rows=compact | Bold first column=first-column | Centred cells=centered",
-    "type": "variants",
-    "label": "Table options",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "header-style",
-    "blocks": "table",
-    "values": "Dark header=header-dark",
-    "type": "variant",
-    "label": "Header style",
-    "when": "",
-    "description": "header-dark=White text on a dark header row."
-   },
-   {
-    "key": "size",
-    "blocks": "video, embed",
-    "values": "Small=small | Wide=wide",
-    "type": "variant",
-    "label": "Size",
-    "when": "",
-    "description": "small=At most 560px wide. | wide=The full content width. | Default: at most 900px (video) or 800px (embed)."
-   },
-   {
-    "key": "frame",
-    "blocks": "video, embed",
-    "values": "Rounded corners=rounded | Shadow=shadow",
-    "type": "variants",
-    "label": "Frame",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "search-box",
-    "blocks": "search",
-    "values": "Large=large | Rounded=rounded",
-    "type": "variants",
-    "label": "Search box",
-    "when": "",
-    "description": "large=A bigger field and text. | rounded=A pill-shaped field."
-   },
-   {
-    "key": "results",
-    "blocks": "search",
-    "values": "List=list",
-    "type": "variant",
-    "label": "Results",
-    "when": "",
-    "description": "list=One result per row, its image beside the text."
-   },
-   {
-    "key": "title-style",
-    "blocks": "section-title",
-    "values": "Underline=underline | Line on the left=bordered | Divider below=divider",
-    "type": "variant",
-    "label": "Title style",
-    "when": "",
-    "description": "underline=A short coloured bar under the title. | bordered=A coloured line on the left. | divider=A thin rule under the title and subtitle."
-   },
-   {
-    "key": "subtitle-style",
-    "blocks": "section-title",
-    "values": "Subtitle above=subtitle-above | Capitals=uppercase",
-    "type": "variants",
-    "label": "Subtitle",
-    "when": "",
-    "description": "subtitle-above=The subtitle above the title, as an eyebrow. | uppercase=The subtitle in capitals."
-   },
-   {
-    "key": "fragment-style",
-    "blocks": "fragment",
-    "values": "Boxed=boxed | Line on the left=bordered",
-    "type": "variant",
-    "label": "Fragment style",
-    "when": "",
-    "description": "boxed=The fragment on a light panel. | bordered=A coloured line on its left."
-   },
-   {
-    "key": "width",
-    "blocks": "fragment",
-    "values": "Narrow=narrow",
-    "type": "variants",
-    "label": "Width",
-    "when": "",
-    "description": "narrow=At most 800px wide, centred."
-   },
-   {
-    "key": "slide-height",
-    "blocks": "carousel",
-    "values": "Compact=compact",
-    "type": "variants",
-    "label": "Slide height",
-    "when": "",
-    "description": "compact=Shorter slides."
-   },
-   {
-    "key": "title-type",
-    "blocks": "section-title",
-    "values": "H1=h1 | H2=h2 | H3=h3 | H4=h4 | H5=h5 | H6=h6 | Paragraph=p",
-    "type": "",
-    "label": "Heading level",
-    "when": "",
-    "description": "The title's heading level (one H1 per page)."
-   },
-   {
-    "key": "title-size",
-    "blocks": "section-title",
-    "values": "XXL=xxl | XL=xl | L=l | M=m | S=s | XS=xs",
-    "type": "",
-    "label": "Title size",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "alignment",
-    "blocks": "section-title",
-    "values": "Left=left | Centre=center | Right=right",
-    "type": "",
-    "label": "Alignment",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "text-color",
-    "blocks": "section-title",
-    "values": "Text=text | Dark=dark | Light=light | Link=link | Link hover=link-hover | Background=background",
-    "type": "",
-    "label": "Text colour",
-    "when": "",
-    "description": "One of the site's colour tokens."
-   },
-   {
-    "key": "subtitle",
-    "blocks": "section-title",
-    "values": "Type the subtitle (e.g. Everything we offer)",
-    "type": "",
-    "label": "Subtitle",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "subtitle-size",
-    "blocks": "section-title",
-    "values": "XXL=xxl | XL=xl | L=l | M=m | S=s | XS=xs",
-    "type": "",
-    "label": "Subtitle size",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "content",
-    "blocks": "cards",
-    "values": "image=Card image | heading=Card title | text=Card text | button=Card link",
-    "type": "content",
-    "label": "Content names",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "content",
-    "blocks": "hero",
-    "values": "image=Background image | heading=Headline | text=Intro | button=Call to action",
-    "type": "content",
-    "label": "Content names",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "content",
-    "blocks": "accordion",
-    "values": "column1=Question | column2=Answer",
-    "type": "content",
-    "label": "Content names",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "content",
-    "blocks": "tabs",
-    "values": "column1=Tab label | column2=Tab content",
-    "type": "content",
-    "label": "Content names",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "content",
-    "blocks": "carousel, card-carousel",
-    "values": "image=Slide image | heading=Slide title | text=Slide text",
-    "type": "content",
-    "label": "Content names",
-    "when": "",
-    "description": ""
-   },
-   {
-    "key": "content",
-    "blocks": "columns",
-    "values": "column1=Left column | column2=Right column",
-    "type": "content",
-    "label": "Content names",
-    "when": "",
-    "description": ""
-   }
-  ],
-  ":colWidths": [
-   160,
-   300,
-   700,
-   90,
-   200,
-   120,
-   500
-  ]
- },
- ":names": [
-  "data",
-  "options"
- ],
- ":version": 3,
- ":type": "multi-sheet"
+  ":version": 3,
+  ":type": "multi-sheet"
 }

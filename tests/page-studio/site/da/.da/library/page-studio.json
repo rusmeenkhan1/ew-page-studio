@@ -37,7 +37,7 @@
    {
     "key": "button-options",
     "value": "yes",
-    "description": "yes: colours and extras as [key=\"value\"] after a button. This site's code does not read them yet."
+    "description": "yes: colours, fill, corners and an ID as [key=\"value\"] after a button (scripts/page-studio-site.js reads them)."
    },
    {
     "key": "button-new-tab",
