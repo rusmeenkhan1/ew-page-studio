@@ -10,7 +10,7 @@
     "fix-js": "eslint --fix **/**/*.js",
     "lint": "npm run lint:js && npm run lint:css",
     "test:a11y": "node tests/a11y/run.js",
-    "test:studio": "node --test tests/page-studio/library.test.mjs",
+    "test:studio": "node --test tests/page-studio/library.test.mjs tests/page-studio/sheet-config.mjs",
     "studio:build": "node tools/page-studio/cli/studio.mjs build",
     "studio:check": "node tools/page-studio/cli/studio.mjs check",
     "build:json": "npm-run-all -p build:json:models build:json:definitions build:json:filters",

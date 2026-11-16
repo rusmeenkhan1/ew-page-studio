@@ -6,7 +6,9 @@
  *                   its styles, options, properties and content names. Owned by developers,
  *                   changed in the same pull request as the block's CSS.
  *   the DA sheet    the library sheet (`library-sheet`): the block list (`data`), option rows
- *                   (`options`) and named block groups (`groups`). Owned by authors and admins:
+ *                   and named block groups (`groups`). The option rows: the `properties` tab (one row
+ *                   per property) and a block's own settings on its `data` row, else the packed
+ *                   `options` tab (shared/properties.js optionRows()). Owned by authors and admins:
  *                   a row for a key the site file has changes only the cells it fills (label,
  *                   description, values, when); type `hidden` takes the row out; other rows add to it.
  *
@@ -21,6 +23,7 @@
  */
 import { normalizeRow, parseValues } from './sheet.js';
 import { toClassName } from './dom.js';
+import { optionRows } from './properties.js';
 
 export const SECTION = 'section-metadata';
 export const BLOCK_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -163,7 +166,11 @@ export function buildLibrary(json, site = null) {
   });
   const all = [...new Set([...entries.map((b) => b.name), SECTION])];
   const groups = parseGroups(json);
-  const sheetRows = tabRows(json, 'options').filter((row) => row.key)
+  // the sheet's option rows (properties, or the packed options tab), normalized; the section
+  // Layout menu's headings (`groups`) kept as they are
+  const sheetRows = optionRows(json).map((row) => ({
+    ...normalizeRow(row), ...(Array.isArray(row.groups) ? { groups: row.groups } : {}),
+  })).filter((row) => row.key)
     .map((row) => ({ ...row, targets: resolveBlocks(row.blocks, all, groups) }));
 
   const cache = {};

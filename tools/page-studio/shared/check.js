@@ -7,6 +7,7 @@
  * Every finding is { level, area, code, params, text }: level `error` (it can't work), `warning`
  * (it works, not as written) or `info`; text is the English sentence (WORDS, a site may reword).
  */
+import { isPropertySheet, sheetWarnings } from './properties.js';
 import { parseValues, parseWhen } from './sheet.js';
 import { HEX_COLOR } from './colour.js';
 import {
@@ -38,6 +39,7 @@ export const WORDS = {
   'file-block-name': 'The site file has a block named "{block}": block names are lower case words joined by "-".',
   'file-option-key': 'The site file\'s block {block} has an option without a key.',
   'css-class-missing': '{block}: the style "{value}" ("{key}") isn\'t in the block\'s CSS or script, nor in the site\'s styles.',
+  'property-warning': 'Properties tab: {text}',
 };
 
 const TYPES = ['', 'variant', 'variants', 'multi', 'content', 'colour', 'color', 'hidden', 'hide'];
@@ -240,6 +242,10 @@ export function checkSetup(input) {
   checkOptionRows(add, json, library);
   library.all.forEach((name) => checkBlockRows(add, name, library.rowsFor(name), fileRowsOf));
   checkHidden(add, json, library, fileRowsOf);
+  // the properties tab's likely typos (an unknown pick, a block not in the library…)
+  if (json && isPropertySheet(json)) {
+    sheetWarnings(json, library.all).forEach((text) => add('warning', 'library', 'property-warning', { text }));
+  }
   if (input.css) checkCss(add, library, input.css);
   const order = { error: 0, warning: 1, info: 2 };
   return findings.sort((a, b) => order[a.level] - order[b.level]);

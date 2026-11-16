@@ -3,8 +3,8 @@
  * /.da/library/buttons): rows, `values`, `description` and `when` cells.
  */
 
-/** A sheet row with its column names lower case and every value a trimmed string. */
-export const normalizeRow = (row) => Object.fromEntries(Object.entries(row)
+/** A sheet row with its column names lower case and every value a trimmed string ({} for none). */
+export const normalizeRow = (row) => Object.fromEntries(Object.entries(row && typeof row === 'object' ? row : {})
   .map(([k, v]) => [k.trim().toLowerCase(), String(v ?? '').trim()]));
 
 /** Lower-cases an object's keys. */
