@@ -18,24 +18,36 @@ site's code renders (see [What Page Studio writes](#what-page-studio-writes)).
 | Section view | `tools/page-studio/views/section/section.html` |
 | Check view (Check setup) | `tools/page-studio/views/check/check.html` |
 | Each page's words | `<page>.messages.js` next to it (see [Words](#words)) |
-| Shared code and look | `tools/page-studio/shared/`: `da.js` (DA connection, configuration), `config.js` (settings and their checks), `library.js` (blocks and option rows: site file + sheet), `check.js` (Check setup), `write.js` (how views write to the page), `messages.js`, `sheet.js`, `dom.js`, `colour.js`, `ui.js`, `ui.css` |
-| Command line (not served) | `tools/page-studio/cli/studio.mjs` (see [The site file](#the-site-file--what-the-sites-code-supports)) |
-| Tests (not served) | `tests/page-studio/golden.mjs` + `fixtures/`, `tests/page-studio/library.test.mjs` |
+| Shared code and look | `tools/page-studio/shared/`: `da.js` (DA connection, configuration), `config.js` (settings and their checks), `library.js` (blocks and option rows: site file + sheet), `properties.js` (the sheet's properties form), `check.js` (Check setup), `write.js` (how views write to the page), `messages.js`, `sheet.js`, `dom.js`, `colour.js`, `ui.js`, `ui.css` |
+| Command line (not served) | `tools/page-studio/cli/studio.mjs` (see [The site file](#the-site-file--what-the-sites-code-supports)), `tools/page-studio/cli/convert.mjs` (the sheet to the properties form) |
+| Tests (not served) | `tests/page-studio/golden.mjs` + `fixtures/`, `tests/page-studio/library.test.mjs`, `tests/page-studio/sheet-config.mjs` |
+| The site's side, in this repository's site (a customer site has its own) | `scripts/page-studio-site.js` (what the site reads), `scripts/page-studio-outline.js` (the Layout view's outline) — see [What the site's code reads](#what-the-sites-code-reads) |
+
+Ported from usta-com's Style Builder (its decisions D-131 – D-167, cited as `usta-com D-nnn` in the code):
+the one page with a Properties rail, **+ Add**, IDs, button fill and corners, the Style card, the outline in the
+Layout view, and the sheet's properties form.
 
 ---
 
 ## For authors
 
-1. In Experience Workspace, open **Page Studio** from the library (Extensions).
-2. **Add something:** click an empty line in the page, then choose **Block**, **Button** or **Section settings**
-   under *Add here*. A block is placed in the page to try (**Add block** or **Cancel**); section settings are
+1. In Experience Workspace, open **Page Studio** from the library (Extensions). Its **Properties** rail shows what
+   the cursor is on, the parts stacked (the block, its buttons, the button edited, its section's settings).
+2. **Add something:** click an empty line in the page, then **+ Add**: a menu with a search, the **Blocks**
+   (folded: the title opens them; a search shows the matching ones), **Button** and **Section settings** (Enter
+   takes the first item whose name matches). A block is placed in the page to try and stays open while the cursor
+   is still after it (a pick waits until the cursor is in it; **Add block** or **Cancel**); section settings are
    written as you pick (**Add settings** or **Cancel**); a button is set up, then **Insert button**. After each
-   add, Page Studio comes back to *Add here* with a ✓.
+   add, Page Studio comes back to the home with a ✓.
 3. **Change something on the page:**
    - click in a block → the **Block** view: style, options, layout, visibility, properties and its content (texts,
      images, buttons, items); under a button of the content, **Button style** opens it in the Button view;
-   - highlight any part of a button's text → the **Button** view, with its design, text, link (and colours, icon
-     and new tab where the site supports them); **Done** ends editing;
+   - highlight any part of a button's text → the **Button** view, with its design, text, link (and colours, fill,
+     corners, ID, icon and new tab where the site supports them); **Done** (or Escape) ends editing and writes
+     what is still waiting. Where the site's designs say their look (`size`, `fill`, `corners` in the buttons
+     sheet), the design switch is a **Style** card (type, size, fill, corners) and the preview stays at the top;
+   - every block, section and button can have an **ID** (for links: `#join-now`); the line under the field says
+     how to link to it, or where the page already uses it (another block, a heading, the site's own IDs);
    - highlight a value in a section's settings table → the **Section** view.
 4. The path under the name says where the cursor is (**Page › Section 2 › Cards › Button: Join now**); its items
    are links to their view. With a block shown, the line under the path gives its section's settings.
@@ -127,6 +139,27 @@ The same sheet may have these tabs too (each optional):
 
 ### Block library — `library-sheet` (e.g. `/.da/library/blocks`)
 
+Two forms. The **properties form** (author-friendly; `cli/convert.mjs` writes it from the packed form, below) is
+read first; without it, the packed `options` tab as it is. Keep the `options` tab in either case: DA's own block
+library reads it.
+
+- **Properties form:** the `data` tab's rows get `styles` (pick one: `Content, News, Article hero = text-up`),
+  `options` (pick any) and `content names` (`image = Card image`); a `properties` tab holds what several places
+  share, one row per property: `property` | `applies to` (`cards, hero`, `all blocks`, `all blocks except
+  fragment`, `section`, `section layout`; a block with a condition: `hero (Image beside text)`) | `choices`
+  (`Small, No space = spacing-top-none`; a value is the name in lowercase with hyphens where none is given) |
+  `pick` (`one`, `any`, `list`, `many`, `text`, `per screen`, `colour`, `names`) | `description` (plain help, or
+  `value=text | …` tooltips as below) | `key`. The full syntax is in `shared/properties.js`.
+
+  ```sh
+  node tools/page-studio/cli/convert.mjs blocks.json blocks-properties.json [--review review.md]
+  ```
+  reads the sheet as DA serves it and checks that the panels get the same settings, tooltips and help from the
+  result (`✓ the panels get the same 92 settings, their tooltips and help`); it exits 1 if not. A block's own
+  setting with help stays in `properties` (the data row has no help column). Upload the result yourself.
+
+The packed form:
+
 - **`data` tab:** `name`, `path` (the block's library document, a DA content address such as
   `https://content.da.live/{org}/{site}/.da/library/blocks/cards`). The block name is the path's last part. Its
   library document gives the starting content of a new block (the example closest to the picked style). Blocks
@@ -168,7 +201,7 @@ Example rows for this boilerplate (the full sheet of the test site: `tests/page-
 
 | tab | columns |
 |---|---|
-| `styles` (optional) | `style` (id), `label`, `marks` (`strong`, `em`, `sub`, `sup`, `u` joined by `+`; empty = a plain link), `classes` (the classes the site gives it, for the preview), `option` (`yes`: written as `style="id"`; needs `button-options`), `icons` (`no`: never an icon) |
+| `styles` (optional) | `style` (id), `label`, `marks` (`strong`, `em`, `sub`, `sup`, `u` joined by `+`; empty = a plain link), `classes` (the classes the site gives it, for the preview), `option` (`yes`: written as `style="id"`; needs `button-options`), `icons` (`no`: never an icon), and its look for the Style card: `size` (`standard` \| `medium` \| `large`), `fill` (`solid` \| `outline`), `corners` (`square` \| `slight` \| `rounded` \| `pill`) |
 | `presets` | `name`, `style`, `label`, `description`, `color`, `text-color`, `options` (fixed `key="value", …` extras; `icon="name"`) |
 | `options` | `key` = `color` \| `text-color` \| `icon`, `values` = `Label=value \| …` |
 
@@ -245,27 +278,53 @@ HTML.
 The contract between Page Studio and the site's code. It only changes with a new major version.
 
 - **Blocks:** a DA table, its name row `name (variant, variant)` and its rows as authored; property rows
-  `key | value`. Variant classes are the site's own (from the sheet).
+  `key | value`. Variant classes are the site's own (from the sheet). An ID is the option `id-<name>`.
 - **Section settings:** a `section-metadata` table, `key | value` rows from the sheet's keys (a colour as its hex
-  code, a `multi` field as comma-separated values).
+  code, a `multi` field as comma-separated values); an ID is the row `id | <name>`.
 - **Buttons:** a link alone in its paragraph, wrapped in its design's marks — by default bold, italic or both (the
   boilerplate's primary, secondary, accent). Only with the matching setting on:
-  - `button-options`: `[style="id", color="#…", text-color="#…", key="value"]` after the link;
+  - `button-options`: `[style="id", color="#…", text-color="#…", fill="outline", radius="pill", id="join-now",
+    key="value"]` after the link (`fill`: `solid` \| `outline`; `radius`: `square` \| `slight` \| `rounded` \|
+    `pill`; each only where it differs from the design's own);
   - `button-new-tab`: `#_blank` at the end of the href;
   - `button-icons`: `:name:` in the text (`text`) or `icon="name"` (`option`).
   Never strikethrough (DA stores `<del>` as text). Links are site paths, `#…`, `?…`, `http(s):`, `mailto:` or `tel:`
   only; colours must be CSS colours or a site token name; all text is escaped.
 
+### What the site's code reads
+
+What a customer site's code does with it (this repository's site: `scripts/page-studio-site.js`, wired in
+`scripts/scripts.js` behind `FEATURES.pageStudio`; copy and adapt it):
+
+- **IDs:** a section's `id` row (DA gives it as `data-id`), a block's `id-<name>` option (taken off the classes)
+  and a button's `id` option become the element's `id`, in lowercase with hyphens — unless the page already has
+  that ID or it is one of the site's own (`RESERVED_IDS`: `nav`, `header`, `footer`, `main`, `hj`, `adobe`;
+  keep it equal to `RESERVED_IDS` in `shared/dom.js`, which the panels warn about). A block's code must keep an ID
+  it finds (`if (!block.id) block.id = …`).
+- **A button's `[…]`:** taken out of the text of a standalone link only (brackets in prose stay); `color` the
+  fill (or an outline's border and text), `text-color` (else black or white, whichever reads), `fill`, `radius`
+  (`slight` 3px, `rounded` 8px, `pill` 9999px), `id`, `new-tab` — painted as the Button view's preview paints
+  them (`paintOptions()` in `views/button/button.js`).
+- **`#_blank`** at the end of a link's href: the marker comes off, the link opens in a new tab.
+- **A section background by name** (`Light grey` rather than `#f8f8f8`): the library sheet's colour of that name,
+  read with `shared/properties.js`'s `optionRows()`, so the site and the panels agree; the name also becomes a
+  class.
+- **The Layout view** (`?quick-edit`): the page's blocks numbered as DA counts them (`data-sb-index`, before
+  auto-blocks), and `page-studio-outline.js`, which draws the outline Page Studio asks for with a
+  `{ type: 'page-studio:outline', target }` message — accepted only from the page's own origin, a branch of the
+  same `<repo>--<org>` on `aem.page` / `aem.live`, or localhost. A button whose text is being edited keeps its
+  published look and its options' look (a generated stylesheet; DA's editor content is never touched).
+
 ---
 
 ## How it works
 
-- **One DA connection for every view.** `page-studio.html` holds the header (name, path, *All choices*), the
-  *Add here* home and a same-origin frame per view (Block, Button, Section, Check). Its script creates the host
-  (`window.pageStudioHost`, `shared/da.js`) before setting the frames' `src`; a view finds the host on its parent
-  and uses its SDK, its one `subscribeLiveDocument()` (each message to every view; a later one gets the latest at
-  once) and its one look at the highlight every 0.7 s. Opened on its own (its parent is DA, another origin) a view
-  makes its own host. (The DA SDK answers only the frame DA opened, so nested frames can't connect themselves.)
+- **One page, one DA connection.** `page-studio.html` holds the Properties rail (name, path, **+ Add**), the home
+  and a part per view: `mountPanel()` puts each view's markup (and the settings JSON outside its `<main>`) into its
+  part and loads its script, so the views share the page's host (`window.pageStudioHost`, `shared/da.js`): its SDK,
+  its one `subscribeLiveDocument()` and its one look at the highlight every 0.7 s. Check setup alone stays a
+  frame, loaded when opened. A view opened on its own makes its own host. Each view's words are scoped to its
+  part (`applyMessages(messages, root, view)`).
 - **The view shown** (`choose()` in `page-studio.js`): a button being edited → Button; section settings being
   edited → Section; the cursor in a block → Block; else the *Add here* choice, else the home. A view that is writing
   stays shown. Path items hold their view until the cursor's context changes. Each view reports its state
@@ -320,14 +379,16 @@ node tests/page-studio/golden.mjs --compare /tmp/ps-baseline    # after it: ✗ 
 AXE=1 node tests/page-studio/golden.mjs --compare /tmp/ps-baseline   # with the tests/a11y axe rules
 ```
 
-30 cases with a mocked DA SDK and a neutral demo customer (`tests/page-studio/fixtures/`): each view on its own and
+45 cases with a mocked DA SDK and a neutral demo customer (`tests/page-studio/fixtures/`): each view on its own and
 inside Page Studio, adds, live edits, put-backs, the path, Button style, DA answering late, before its live
 document, or not at all; a block from the site file (a case's `site` is served as `/page-studio.json`), Check
-setup with and without a site file and from the home (its frame loads only when opened), and a site's own words. Options: `BASE_URL`, `ONLY=<part of a name>`,
-`CHROMIUM_PATH`. `npm run lint` covers `tools/page-studio/` (ESLint and stylelint).
+setup with and without a site file and from the home (its frame loads only when opened), a site's own words, and
+the port's cases: IDs, fill, corners, a button in a Hero, + Add's menu and search, a placed block that waits for
+the cursor, Undo, Escape writing, the Style card. Options: `BASE_URL`, `ONLY=<part of a name>`, `CHROMIUM_PATH`,
+`BLOCKS_SHEET=properties` (the same cases on the fixture sheet in the properties form: the writes must not change). `npm run lint` covers `tools/page-studio/` (ESLint and stylelint).
 
 ```sh
-npm run test:studio     # the library's rules and Check setup, without a browser (node --test)
+npm run test:studio     # the library's rules, Check setup and the properties form's edge cases (node --test)
 npm run studio:check    # this repository's block files: up to date, and each style in the block's code
 ```
 
@@ -351,5 +412,8 @@ with DA).
 - The site file from another origin needs the site to allow it (see
   [Reading the site file from another site](#the-site-file--what-the-sites-code-supports)); without that, Page Studio
   uses the sheet only.
+- A button being edited in the Layout view takes the published look of a button with the same label (or, without
+  one, of an option-free button of its design in the same block); a brand-new button of a design not yet on the
+  page shows as DA's raw link until the page is reloaded.
 - The panels' messages can be reworded per site (`messages` tab); their fixed headings and field labels are in
   the HTML (one language).
