@@ -662,7 +662,8 @@ function focusPart(view, { part = false } = {}) {
     field.focus();
     return;
   }
-  holder.tabIndex = -1;
+  // a frame (the Check view) takes the focus as it is: tabindex -1 would hide its content from Tab
+  if (holder.tagName !== 'IFRAME') holder.tabIndex = -1;
   holder.focus({ preventScroll: true });
 }
 
