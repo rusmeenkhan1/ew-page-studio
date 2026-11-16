@@ -14,7 +14,9 @@
  * button changed. A button in a block is changed by rewriting the block (the Block view's
  * buildTable()) with only that paragraph replaced, sent with DA's `expected` block check.
  */
-import { parse, clean, buttonLink } from '../../shared/dom.js';
+import {
+  parse, readParse, clean, buttonLink,
+} from '../../shared/dom.js';
 import { readBlock, buildTable } from '../block/block-doc.js';
 
 const squash = (text) => text.replace(/\s+/g, ' ').trim();
@@ -47,8 +49,8 @@ function holds(p, hint) {
 /** @returns {Element[]} the default content of the live document, section after section */
 const pageNodes = (doc) => [...doc.querySelectorAll('main > div > *')];
 
-/** @returns {Element[]} the button paragraphs of a block, in document order */
-const blockButtons = (el) => [...el.querySelectorAll('p')].filter((p) => buttonLink(p));
+/** A block's button paragraphs, in order (a button's `position`; Page Studio lists them). */
+export const blockButtons = (el) => [...el.querySelectorAll('p')].filter((p) => buttonLink(p));
 
 /**
  * The button a highlight is in.
@@ -75,7 +77,7 @@ export function findButton(liveHtml, blockIndex, hint) {
       scope: 'block', blockIndex, position: at[0], html: clean(buttons[at[0]]),
     };
   }
-  const nodes = pageNodes(parse(liveHtml));
+  const nodes = pageNodes(readParse(liveHtml)); // read only: clean() copies
   const at = nodes.map((el, i) => (holds(el, hint) ? i : -1)).filter((i) => i >= 0);
   if (!at.length) return null;
   const html = clean(nodes[at[0]]);
@@ -94,7 +96,7 @@ export function currentButton(liveHtml, editing) {
     const p = block && blockButtons(block.el)[editing.position];
     return p ? clean(p) : null;
   }
-  const nodes = pageNodes(parse(liveHtml));
+  const nodes = pageNodes(readParse(liveHtml)); // read only: clean() copies
   const p = editing.positions.map((i) => nodes[i]).find((el) => el && buttonLink(el));
   return p ? clean(p) : null;
 }

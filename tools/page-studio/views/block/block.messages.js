@@ -95,6 +95,7 @@ export default {
     timeout: 'DA didn\'t answer in time, so the panel stopped waiting. Check the page: if the change shows twice, press Undo (Ctrl+Z or ⌘Z).',
     placing: 'Placing the block…',
     placed: 'It\'s in the page so you can see it. Set it up, then choose Add block (or Cancel).',
+    'click-in': 'Click in the new block in the page first: DA changes only the block the cursor is in. Your picks go in then.',
     kept: '✓ Block added. To add another, click an empty line and choose a block; to change one, click it.',
     'in-block': 'Your cursor is still in a block. Click an empty line above or below it, then choose the block.',
     removed: 'Cancelled: the block is gone and the empty line is back.',
@@ -104,7 +105,10 @@ export default {
     replaced: '⚠ The block replaced part of the page (such as a section\'s settings). Undo (Ctrl+Z or ⌘Z), then click on an empty line.',
     'metadata-lost': '⚠ The block replaced the page\'s Metadata table. Undo (Ctrl+Z or ⌘Z), then click on an empty line.',
     'not-inside': 'The block was added. Click it in the page to style it.',
-    'not-placed': 'Couldn\'t place the block here. Click on an empty line in the page, then choose the block again.'
+    'not-placed': 'Couldn\'t place the block here. Click on an empty line in the page, then choose the block again.',
+    detail: '(DA: {detail})',
+    'no-live': 'no live document',
+    'no-block': 'the write answered, but no new block showed in the page ({before} blocks before, {after} after)',
   },
   '.ss-plugin-submit': {
     insert: 'Insert block',

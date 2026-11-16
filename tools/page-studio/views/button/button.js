@@ -25,12 +25,14 @@
 
 import {
   timeout, connect, readSheet, canEditLive, trackCursor, liveWaiter, onLiveDocument, onSelection,
-  registerView, notifyChange, registerCommand, loadConfig, codeOrigin, NO_STALE,
+  registerView, notifyChange, registerCommand, loadConfig, codeOrigin, NO_STALE, isEmbedded,
 } from '../../shared/da.js';
 import { normalizeRow } from '../../shared/sheet.js';
 import {
-  escapeHtml, settingsTable, optionsSuffix, parseOptionPairs,
+  escapeHtml, settingsTable, optionsSuffix, parseOptionPairs, toClassName, usedIds, buttonId,
+  otherIdUse, readParse,
 } from '../../shared/dom.js';
+import { showIdNote } from '../../shared/ui.js';
 import { contrastText } from '../../shared/colour.js';
 import {
   readDocument, sectionSettings, changedSections, removedNode,
@@ -39,14 +41,14 @@ import {
   selectionHint, findButton, currentButton, blockWrite, pageWrite, pageContent,
 } from './button-doc.js';
 import { pauseTimer, sendInBlock, replaceAtCursor } from '../../shared/write.js';
+import { readBlock } from '../block/block-doc.js';
 import messages from './button.messages.js';
 import { applyMessages, applySiteMessages } from '../../shared/messages.js';
 
-// the view's words (its messages module), on the page before anything reads them
-applyMessages(messages);
 
 const NEW_TAB = '#_blank';
 const WATCH_MS = 700; // how often the panel looks at what is highlighted in the page
+const STALE_MS = 2500; // a highlight this soon after the panel's write may show the old text
 
 // the marks a design may use: outside the link (strong, em) and inside it (sub, sup, u)
 const OUTER_MARKS = ['strong', 'em'];
@@ -57,25 +59,59 @@ const OWN_KEYS = ['style', 'color', 'text-color', 'icon', 'icon-position', 'new-
 const ICON_TEXT = /(^|\s):([a-z0-9-]+):(?=\s|$)/i;
 const ICON_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-const $ = (selector) => document.querySelector(selector);
-const main = $('.btn-plugin');
+// the panel's own part of the page: its page, or its part of Page Studio's one page (usta-com D-141)
+const root = document.querySelector('[data-panel="button"]') || document;
+// the view's words (its messages module), in its part before anything reads them
+applyMessages(messages, root, 'button');
+const $ = (selector) => root.querySelector(selector);
+const main = root === document ? $('.btn-plugin') : root;
 const status = $('.btn-plugin-status');
 const gallery = $('.btn-plugin-gallery');
 const list = $('.btn-plugin-presets');
+const designChoices = $('.btn-plugin-design-choices'); // the editor's own design switch (usta-com D-143)
 const editor = $('.btn-plugin-editor');
 const editorStatus = $('.btn-plugin-editor-status');
 const form = $('.btn-plugin-form');
 const preview = $('.btn-plugin-preview');
 const submit = $('.btn-plugin-submit');
 const swatchSets = [...form.querySelectorAll('.btn-plugin-colors')];
+
+/* the Style card (usta-com D-166, inside Page Studio): see syncLook() */
+// the designs a size and fill stand for, and what each has of its own (the site's designs say
+// it: `size`, `fill`, `corners` in the buttons sheet's styles tab)
+const SIZES = ['standard', 'medium', 'large'];
+/**
+ * The designs' looks (from usta-com D-166), by design: { size, fill, corners } for each design
+ * of the site that says its size (its `size`, `fill`, `corners` in the styles JSON or the buttons
+ * sheet's `styles` tab). None: the Style card isn't offered (the Design card is, as before).
+ */
+// eslint-disable-next-line no-use-before-define -- called once the designs are read
+const bases = () => Object.fromEntries(state.styles.filter((d) => d.size)
+  .map((d) => [d.id, { size: d.size, fill: d.fill || 'solid', corners: d.corners || '' }]));
+const LOOK = (() => {
+  try {
+    return JSON.parse($('.btn-plugin-look-info')?.textContent || '{}');
+  } catch {
+    return {};
+  }
+})();
+const lookBox = $('.btn-plugin-look');
+const hasLookBox = isEmbedded && Boolean(lookBox);
+// the Style card: inside Page Studio, for a site whose designs say their size
+const hasLook = () => hasLookBox && Object.keys(bases()).length > 0;
+const radioValue = (name) => editor.querySelector(`input[name="${name}"]:checked`)?.value || '';
+const setRadio = (name, value) => editor.querySelectorAll(`input[name="${name}"]`)
+  .forEach((input) => { input.checked = input.value === value; });
 const iconSelect = form.elements.icon;
 const iconPreview = form.querySelector('.btn-plugin-select-icon');
-const modeBadges = [...document.querySelectorAll('.btn-plugin-mode')];
+const modeBadges = [...root.querySelectorAll('.btn-plugin-mode')];
 
 /** The built-in designs and presets (button.html), used without a buttons sheet. */
 const DEFAULTS = (() => {
   try {
-    return JSON.parse($('.btn-plugin-defaults')?.textContent || '{}');
+    // in the view's part inside Page Studio (mountPanel() brings it); in its page's head on its own
+    const json = $('.btn-plugin-defaults') || document.querySelector('.btn-plugin-defaults');
+    return JSON.parse(json?.textContent || '{}');
   } catch {
     return {};
   }
@@ -100,7 +136,11 @@ const state = {
   again: false, // a change came in while writing
   inserting: false, // Insert / Update on its way
   addCount: 0, // buttons inserted: Page Studio goes home after each
+  listed: false, // designs known (sheet read, or built-in): Page Studio's + Add can open one
   seen: null, // the latest highlight (getSelection() HTML)
+  own: null, // the edited block's own button, as a design (usta-com D-148), when the block has one
+  wroteAt: 0, // when the panel last wrote the button (a highlight just after it may be stale)
+  seenAtWrite: null, // the highlight then
   dismissed: null, // the highlight Done was chosen on: it doesn't open the button again
 };
 const liveFeed = liveWaiter(); // waits for the next live document
@@ -194,6 +234,12 @@ const iconLabel = (icon) => icon.replace(/-/g, ' ').replace(/^./, (c) => c.toUpp
 
 const yes = (value) => ['yes', 'true', '1'].includes(String(value ?? '').trim().toLowerCase());
 
+/** A design's look word, when it is one of `words` ('' else). */
+const lookWord = (value, words) => {
+  const word = String(value ?? '').trim().toLowerCase();
+  return words.includes(word) ? word : '';
+};
+
 /**
  * One design: its id, label, marks (outer strong / em, inner sub / sup / u), the classes the
  * site gives it (for the preview), whether it is written as `style="…"`, whether it takes icons.
@@ -213,6 +259,10 @@ function parseStyle(row) {
     classes,
     option: yes(row.option),
     icons: row.icons === undefined || row.icons === '' ? true : yes(row.icons),
+    // its look, for the Style card: standard | medium | large; solid | outline; its corners
+    size: lookWord(row.size, SIZES),
+    fill: lookWord(row.fill, ['solid', 'outline']),
+    corners: lookWord(row.corners, ['square', 'slight', 'rounded', 'pill']),
   };
 }
 
@@ -290,10 +340,6 @@ function parseOptions(rows) {
   return options;
 }
 
-/**
- * The designs, presets and choices: the customer's buttons sheet, else the built-in ones.
- * @returns {Promise<boolean>} the sheet was read
- */
 /** The built-in designs and presets (button.html), until the sheet is read. */
 function useDefaults() {
   state.styles = (DEFAULTS.styles || []).map(parseStyle).filter(Boolean);
@@ -301,6 +347,10 @@ function useDefaults() {
   state.options = {};
 }
 
+/**
+ * The designs, presets and choices: the customer's buttons sheet, else the built-in ones.
+ * @returns {Promise<boolean>} the sheet was read
+ */
 async function loadSheet(context, actions, path) {
   useDefaults();
   const json = await readSheet(actions, context, path, NO_STALE);
@@ -343,12 +393,44 @@ function resolveColor(value) {
 /** The icon file's address in the customer code. */
 const iconUrl = (icon) => new URL(`${state.iconPath}${icon}.svg`, state.origin).href;
 
+// the `radius` option's corners (from usta-com D-147; = RADII in scripts/page-studio-site.js)
+const RADII = {
+  square: '0', slight: '3px', rounded: '8px', pill: '9999px',
+};
+const cleanRadius = (value) => (RADII[String(value || '').toLowerCase()] ? String(value).toLowerCase() : '');
+// the `fill` option (from usta-com D-150; = buttonStyles() in scripts/page-studio-site.js): over the design's own
+const cleanFill = (value) => (['solid', 'outline'].includes(String(value || '').toLowerCase())
+  ? String(value).toLowerCase() : '');
+
+/**
+ * A preview's colours, fill and corners (from usta-com D-147, D-150), as the site paints the
+ * `[…]` options.
+ */
+function paintOptions(a, {
+  color, textColor, fill, radius,
+}) {
+  const bg = resolveColor(color);
+  const fg = resolveColor(textColor);
+  if (cleanFill(fill) === 'outline') {
+    a.style.backgroundColor = 'transparent';
+    a.style.borderColor = bg || 'currentColor';
+    a.style.color = fg || bg || '';
+  } else {
+    if (bg) {
+      a.style.backgroundColor = bg;
+      a.style.borderColor = bg;
+    }
+    if (fg || bg) a.style.color = fg || contrastText(bg);
+  }
+  if (cleanRadius(radius)) a.style.borderRadius = RADII[cleanRadius(radius)];
+}
+
 /**
  * The button as the site renders it (inert: previews are not links), with the design's classes
  * and, when the site reads them, its colours (approximated inline) and icon.
  */
 function renderButton({
-  style, label, color, textColor, icon, iconBefore,
+  style, label, color, textColor, icon, iconBefore, radius, fill,
 }) {
   const p = document.createElement('p');
   const a = document.createElement('a');
@@ -360,13 +442,9 @@ function renderButton({
     a.className = design.classes;
   }
   if (state.features.options && design?.marks.length) {
-    const bg = resolveColor(color);
-    const fg = resolveColor(textColor);
-    if (bg) {
-      a.style.backgroundColor = bg;
-      a.style.borderColor = bg;
-    }
-    if (fg || bg) a.style.color = fg || contrastText(bg);
+    paintOptions(a, {
+      color, textColor, fill, radius,
+    });
   }
   const name = state.features.icons !== 'no' && design?.icons ? cleanIcon(icon) : '';
   if (name) {
@@ -402,7 +480,7 @@ function wrapInMarks(design, text, href) {
 
 /** The `key="value"` options the site reads (only what the configuration allows). */
 function optionList(design, {
-  color, textColor, extra, iconBefore,
+  color, textColor, extra, iconBefore, radius, fill, id,
 }, name) {
   const { options: withOptions, icons: iconMode } = state.features;
   const marked = design.marks.length > 0;
@@ -410,12 +488,17 @@ function optionList(design, {
     design.option && `style="${design.id}"`,
     marked && color && `color="${color}"`,
     marked && textColor && `text-color="${textColor}"`,
+    // the fill and the corners (from usta-com D-147, D-150, D-166)
+    marked && cleanFill(fill) && `fill="${cleanFill(fill)}"`,
+    marked && cleanRadius(radius) && `radius="${cleanRadius(radius)}"`,
     Object.keys(extra || {}).length > 0 && extraText(extra),
   ].filter(Boolean) : [];
   if (name && iconMode === 'option') {
     options.push(`icon="${name}"`);
     if (iconBefore) options.push('icon-position="before"');
   }
+  // its ID (from usta-com D-132): the link's id on the page; it doesn't change the button's look
+  if (withOptions && id) options.push(`id="${id}"`);
   return options;
 }
 
@@ -527,6 +610,9 @@ function parseSelection(html) {
     color: cleanColor(options.color),
     textColor: cleanColor(options['text-color']),
     extra: parseExtra(options),
+    id: toClassName(options.id || ''),
+    radius: cleanRadius(options.radius),
+    fill: cleanFill(options.fill),
   };
 }
 
@@ -586,6 +672,23 @@ function fillIcons(selected) {
   iconSelect.value = current;
 }
 
+/** Where the edited button is, for the ID check: in a block, or in a section's own text. */
+function ownPlace() {
+  const { editing } = state;
+  return { kind: 'button', blockIndex: editing?.scope === 'block' ? editing.blockIndex : null };
+}
+
+/**
+ * The ID to write (usta-com D-146): the one typed, unless the page already uses it elsewhere; then the
+ * button keeps its own (none for a new button).
+ */
+function writtenId(typed) {
+  const id = toClassName(typed || '');
+  const own = state.editing ? buttonId(state.editing.html) : '';
+  // (an empty field takes the ID off)
+  return id && otherIdUse(id, usedIds(state.liveHtml), own, ownPlace()) ? own : id;
+}
+
 function readForm() {
   const data = new FormData(form);
   const url = String(data.get('url') || '').trim();
@@ -600,12 +703,25 @@ function readForm() {
     newTab: data.get('new-tab') === 'on' || typedNewTab,
     icon: cleanIcon(data.get('icon')),
     iconBefore: data.get('icon-before') === 'on',
+    id: writtenId(data.get('id')),
+    radius: cleanRadius(data.get('radius')),
+    fill: cleanFill(data.get('fill')),
+    ...lookOptions(state.preset.style, data), // eslint-disable-line no-use-before-define
   };
 }
 
 function updatePreview() {
   const values = readForm();
-  preview.replaceChildren(renderButton({ ...values, label: values.label || state.preset.label }));
+  const label = values.label || state.preset.label;
+  if (state.preset?.own) {
+    // the block's own button (from usta-com D-148): its block's CSS isn't here, so a stand-in
+    const own = document.createElement('span');
+    own.className = 'btn-plugin-own-sample is-large';
+    own.textContent = label;
+    preview.replaceChildren(own);
+  } else {
+    preview.replaceChildren(renderButton({ ...values, label }));
+  }
   iconPreview.style.setProperty('--icon', values.icon ? `url("${iconUrl(values.icon)}")` : 'none');
   form.elements['icon-before'].disabled = !values.icon;
   // eslint-disable-next-line no-use-before-define
@@ -628,13 +744,36 @@ function updateSummaries(values = readForm()) {
   const colours = [colour, textColour && dataset.textColour.replace('{colour}', textColour)]
     .filter(Boolean).join(' · ');
   const icon = values.icon ? iconSelect.selectedOptions[0]?.textContent : dataset.noIcon;
+  const cornersName = form.querySelector('input[name="radius"]:checked')?.closest('label')
+    .textContent.trim() || '';
+  const fillName = form.querySelector('input[name="fill"]:checked')?.closest('label')
+    .textContent.trim() || '';
+  const look = lookSummary(); // eslint-disable-line no-use-before-define
   const lines = {
-    design: state.preset?.name || '',
+    design: look ?? (state.preset?.name || ''),
     text: values.label,
-    colours: colours || dataset.defaultColours,
+    // usta-com D-150: "Outline · Orange"
+    colours: look !== null ? colours || LOOK.standardColours : [
+      values.fill ? dataset.fill.replace('{fill}', fillName) : '',
+      colours || dataset.defaultColours,
+    ].filter(Boolean).join(' · '),
     icon,
-    options: values.newTab ? dataset.newTab : dataset.sameTab,
+    // usta-com D-147: "Pill corners · Opens in the same tab" (the corners only when the author chose them)
+    options: [
+      look === null && values.radius && values.style !== 'link'
+        ? dataset.corners.replace('{corners}', cornersName) : '',
+      values.newTab ? dataset.newTab : dataset.sameTab,
+    ].filter(Boolean).join(' · '),
+    id: toClassName(form.elements.id.value) ? `#${toClassName(form.elements.id.value)}` : dataset.noId,
   };
+  // the ID's line: how to link to the button, or that the page already uses the ID (usta-com D-132)
+  showIdNote(
+    form.querySelector('.ss-plugin-id-note'),
+    toClassName(form.elements.id.value), // as typed: the note says whether it can be used
+    usedIds(state.liveHtml),
+    state.editing ? buttonId(state.editing.html) : '',
+    ownPlace(),
+  );
   editor.querySelectorAll('[data-card]').forEach((card) => {
     card.querySelector(':scope > summary .ss-plugin-section-sum').textContent = lines[card.dataset.card] || '';
   });
@@ -655,6 +794,7 @@ function setError(input, show) {
  */
 function openEditor(preset, values = {}, { focus = true } = {}) {
   state.preset = preset;
+  markCurrent(); // eslint-disable-line no-use-before-define -- the design switch shows it
   // an edited button keeps its own fixed extras; a picked design uses the preset's
   state.extra = values.extra && Object.keys(values.extra).length ? values.extra : null;
   // the cards for what this design and the site take: colours, icon, new tab
@@ -664,17 +804,24 @@ function openEditor(preset, values = {}, { focus = true } = {}) {
   editor.classList.toggle('has-colours', state.features.options && marked);
   editor.classList.toggle('has-icons', state.features.icons !== 'no' && Boolean(design?.icons));
   editor.classList.toggle('has-new-tab', state.features.newTab);
+  // `[…]` options the site reads (configuration button-options): corners, fill and the ID
+  editor.classList.toggle('has-options', state.features.options);
   $('#btn-plugin-editor-heading').textContent = preset.name;
   $('.btn-plugin-description').textContent = preset.description;
   form.elements.label.value = values.label ?? preset.label;
   form.elements.url.value = values.url ?? '';
   form.elements['new-tab'].checked = Boolean(values.newTab);
+  form.elements.radius.value = cleanRadius(values.radius); // usta-com D-147: '' is the design's own
+  form.elements.fill.value = cleanFill(values.fill); // usta-com D-150: '' is the design's own
+  // the text as typed stays while it gives the same ID (`Join now` → join-now)
+  if (toClassName(form.elements.id.value) !== (values.id || '')) form.elements.id.value = values.id || '';
   fillIcons(values.icon ?? preset.icon);
   form.elements['icon-before'].checked = Boolean(values.icon ? values.iconBefore : preset.iconBefore);
   const [colorSet, textColorSet] = swatchSets;
   fillSwatches(colorSet, state.options.color || [], values.color ?? preset.color);
   fillSwatches(textColorSet, state.options['text-color'] || [], values.textColor ?? preset.textColor);
   [form.elements.label, form.elements.url].forEach((input) => setError(input, false));
+  syncLook(values); // eslint-disable-line no-use-before-define
   updatePreview();
 
   editor.inert = false;
@@ -688,8 +835,196 @@ function openEditor(preset, values = {}, { focus = true } = {}) {
   if (focus) form.elements.label.focus({ preventScroll: true });
 }
 
+/* ---- the Style card (usta-com D-166, inside Page Studio) --------------------------------------- */
+
+/** The design for a type, size and fill: the site's design of that size and fill, else of that size. */
+function styleFor({ type, size, fill }) {
+  if (type === 'link') return 'link';
+  const all = bases();
+  const ids = Object.keys(all);
+  return ids.find((id) => all[id].size === size && all[id].fill === fill)
+    || ids.find((id) => all[id].size === size) || ids[0];
+}
+
+/**
+ * readForm()'s fill and corners with the Style card: the choices are the button's real ones,
+ * so an option is written only where it differs from the design's own (a design made solid
+ * keeps fill="solid"). {} elsewhere (no Style card, a design without a look).
+ */
+function lookOptions(style, data) {
+  const base = hasLook() && editor.classList.contains('has-look') && bases()[style];
+  if (!base) return {};
+  const fill = cleanFill(data.get('fill'));
+  const corners = cleanRadius(data.get('radius'));
+  return {
+    fill: fill && fill !== base.fill ? fill : '',
+    radius: corners && corners !== base.corners ? corners : '',
+  };
+}
+
+/** The standard colour's swatch: "Standard", not "Design default". */
+function standardSwatches(values = {}) {
+  const [colorSet, textColorSet] = swatchSets;
+  if (LOOK.standardAny) {
+    colorSet.dataset.default = LOOK.standardAny;
+    textColorSet.dataset.default = LOOK.standardAny;
+  }
+  const picked = (set) => set.querySelector('input:checked')?.value ?? '';
+  fillSwatches(colorSet, state.options.color || [], values.color ?? picked(colorSet));
+  fillSwatches(textColorSet, state.options['text-color'] || [], values.textColor ?? picked(textColorSet));
+}
+
+/** The Style card's fields, once (when a site with looks is known): Fill and Corners move in. */
+let lookReady = false;
+function prepareLook() {
+  if (lookReady) return;
+  lookReady = true;
+  // the fill and the corners join the Style card (their inputs stay the form's)
+  const sets = [form.querySelector('.btn-plugin-fill'), form.querySelector('.btn-plugin-corners')];
+  sets.forEach((set) => {
+    if (!set) return;
+    // (`form.id` would be its field named id: the attribute)
+    set.querySelectorAll('input').forEach((input) => input.setAttribute('form', form.getAttribute('id')));
+    lookBox.append(set);
+  });
+  // the fill's "Design default" isn't offered here (the choices are the real ones); Slight is
+  lookBox.querySelector('input[name="fill"][value=""]')?.closest('label').classList.add('btn-plugin-default');
+  const square = lookBox.querySelector('input[name="radius"][value="square"]')?.closest('label');
+  if (square && LOOK.slight) {
+    const slight = square.cloneNode(true);
+    slight.querySelector('input').value = 'slight';
+    slight.querySelector('span').textContent = LOOK.slight;
+    square.after(slight);
+  }
+  const title = editor.querySelector('[data-card="design"] .ss-plugin-section-title');
+  if (title && LOOK.title) title.textContent = LOOK.title;
+  // the corners' help without "the design's own"
+  const cornersHelp = lookBox.querySelector('.btn-plugin-corners .ss-plugin-help');
+  if (cornersHelp && LOOK.cornersHelp) cornersHelp.textContent = LOOK.cornersHelp;
+}
+
+/** The Style card shows the open button: its type, size, real fill and corners. */
+function syncLook(values = {}) {
+  if (!hasLook()) return;
+  prepareLook();
+  editor.classList.add('has-look');
+  lookBox.hidden = false;
+  const { preset } = state;
+  const all = bases();
+  const base = all[preset?.style];
+  let type = 'button';
+  if (preset?.own) type = 'own';
+  else if (preset?.style === 'link') type = 'link';
+  const ownChoice = lookBox.querySelector('.btn-plugin-type-own');
+  ownChoice.hidden = !state.own;
+  if (state.own) ownChoice.querySelector('span').textContent = state.own.name;
+  setRadio('look-type', type);
+  // only the sizes the site's designs have; fill and corners only where the site reads options
+  const sizes = new Set(Object.values(all).map((b) => b.size));
+  lookBox.querySelectorAll('input[name="look-size"]').forEach((input) => {
+    input.closest('label').hidden = !sizes.has(input.value);
+  });
+  [lookBox.querySelector('.btn-plugin-fill'), lookBox.querySelector('.btn-plugin-corners')]
+    .forEach((set) => { if (set) set.hidden = !state.features.options; });
+  // a design the card can't name (one without a look): its own as it is
+  const other = type === 'button' && !base;
+  editor.classList.toggle('is-other', other);
+  const note = lookBox.querySelector('.btn-plugin-look-other');
+  note.hidden = !other;
+  if (other) note.textContent = note.dataset.text.replace('{name}', preset?.name || preset?.style || '');
+  if (!base) return;
+  setRadio('look-size', base.size);
+  const fill = cleanFill(values.fill) || base.fill;
+  setRadio('fill', fill);
+  // corners: the design's own, named; a design that doesn't say keeps "Design default"
+  lookBox.querySelector('input[name="radius"][value=""]').closest('label').hidden = Boolean(base.corners);
+  setRadio('radius', cleanRadius(values.radius) || base.corners);
+  standardSwatches(values);
+}
+
+/** The Style card's title line ("Large · Solid · Pill corners", "Text link"); null: none. */
+function lookSummary() {
+  if (!hasLook() || !editor.classList.contains('has-look')) return null;
+  const type = radioValue('look-type');
+  const named = (name) => editor.querySelector(`input[name="${name}"]:checked`)?.closest('label')
+    ?.textContent.trim() || '';
+  if (type !== 'button') return named('look-type'); // "Text link", "Hero's own style"
+  const corners = state.features.options && radioValue('radius') ? named('radius') : '';
+  return [
+    editor.classList.contains('is-other') ? state.preset?.name
+      : (LOOK.sizes || {})[radioValue('look-size')],
+    state.features.options ? named('fill') : '',
+    corners && (LOOK.corners || '{corners}').replace('{corners}', corners),
+  ].filter(Boolean).join(' · ');
+}
+
+/**
+ * A type, size or fill picked: the design behind it, the author's text, link, colours, icon and
+ * ID kept; the fill and corners stay as chosen unless they were the old design's own (then
+ * the new design's own). Editing a page button: it reaches the page.
+ */
+function switchLook() {
+  const type = radioValue('look-type');
+  const all = bases();
+  const oldBase = all[state.preset?.style];
+  const look = {
+    type,
+    size: radioValue('look-size') || SIZES[0],
+    fill: radioValue('fill'),
+    corners: radioValue('radius'),
+  };
+  let preset = state.own;
+  if (type !== 'own') {
+    const style = styleFor(look);
+    preset = state.presets.find((p) => p.style === style && !Object.keys(p.extra || {}).length)
+      || { ...matchPreset({ style }), style }; // eslint-disable-line no-use-before-define
+  }
+  const prev = readForm();
+  const values = {
+    label: prev.label || undefined,
+    url: prev.url,
+    newTab: prev.newTab,
+    id: toClassName(form.elements.id.value),
+    color: prev.color,
+    textColor: prev.textColor,
+    icon: prev.icon,
+    iconBefore: prev.iconBefore,
+  };
+  const base = all[preset?.style];
+  if (base) {
+    // the author's fill / corners, unless they were the old design's own
+    const keep = (key) => (look[key] && (!oldBase || look[key] !== oldBase[key]) ? look[key] : '');
+    values.fill = keep('fill') === base.fill ? '' : keep('fill');
+    values.radius = keep('corners') === base.corners ? '' : keep('corners');
+  }
+  say(state.actions ? null : 'standalone');
+  openEditor(preset, values, { focus: false });
+  scheduleWrite(false); // eslint-disable-line no-use-before-define
+}
+
+if (hasLookBox) {
+  // the preview above every card, held at the top as the options scroll (from usta-com D-167;
+  // Insert / Done stay at the bottom)
+  const stage = editor.querySelector('.btn-plugin-stage');
+  const body = editor.querySelector('.btn-plugin-editor-body');
+  if (stage && body) {
+    stage.classList.add('is-pinned');
+    body.prepend(stage);
+  }
+  lookBox.addEventListener('change', (e) => {
+    if (['look-type', 'look-size', 'fill'].includes(e.target.name)) switchLook();
+    else {
+      updatePreview();
+      scheduleWrite(false); // eslint-disable-line no-use-before-define
+    }
+  });
+}
+
 /** Badges the design the drawer was last showing, so authors keep their place. */
 function markCurrent() {
+  designChoices.querySelectorAll('.btn-plugin-design-choice').forEach((choice) => {
+    choice.setAttribute('aria-pressed', String(choice.dataset.name === state.preset?.name));
+  });
   list.querySelectorAll('.btn-plugin-card').forEach((card, i) => {
     const current = state.presets[i] === state.preset;
     card.classList.toggle('is-current', current);
@@ -727,22 +1062,59 @@ function closeEditor(focus = true) {
  * Switching design keeps what the author already typed (text, link, new tab);
  * the colours follow the new design.
  */
-function pickPreset(preset) {
+function pickPreset(preset, { focus = true } = {}) {
   const values = {};
   if (state.preset) {
     const previous = readForm();
     if (previous.label && previous.label !== state.preset.label) values.label = previous.label;
     values.url = previous.url;
     values.newTab = previous.newTab;
+    values.id = toClassName(form.elements.id.value); // as typed, taken or not (its note says)
+    values.radius = previous.radius; // the corners the author chose stay with the new design
+    values.fill = previous.fill; // and so does the fill
   }
   say(state.actions ? null : 'standalone');
-  openEditor(preset, values);
+  openEditor(preset, values, { focus });
   // editing a page button: the new design reaches the page
   // eslint-disable-next-line no-use-before-define
   scheduleWrite(false);
 }
 
+/** The editor's design switch (usta-com D-143): a sample of each offered design; the current one pressed. */
+function renderDesignChoices() {
+  const designs = state.own ? [state.own, ...state.presets] : state.presets;
+  designChoices.replaceChildren(...designs.map((preset) => {
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.className = 'btn-plugin-design-choice';
+    choice.dataset.name = preset.name;
+    const sample = document.createElement('span');
+    sample.className = 'btn-plugin-design-sample';
+    sample.setAttribute('aria-hidden', 'true');
+    sample.inert = true;
+    // one short word in every sample (a design's own text can be long), so they fit side by side;
+    // the block's own button can't be drawn here (its block's CSS): a plain outline says it
+    const word = designChoices.dataset.sample || preset.label;
+    if (preset.own) {
+      const own = document.createElement('span');
+      own.className = 'btn-plugin-own-sample';
+      own.textContent = word;
+      sample.append(own);
+    } else {
+      sample.append(renderButton({ ...preset, label: word }));
+    }
+    const name = document.createElement('span');
+    name.className = 'btn-plugin-design-name';
+    name.textContent = preset.name;
+    choice.append(sample, name);
+    // the focus stays on the switch (the text and link stay as they are)
+    choice.addEventListener('click', () => pickPreset(preset, { focus: false }));
+    return choice;
+  }));
+}
+
 function renderGallery() {
+  renderDesignChoices();
   list.replaceChildren(...state.presets.map((preset) => {
     const li = document.createElement('li');
     li.className = 'btn-plugin-card';
@@ -780,10 +1152,11 @@ function renderGallery() {
  */
 function matchPreset(values) {
   const sameExtra = (p) => extraText(p.extra) === extraText(values.extra);
-  return state.presets.find((p) => p.style === values.style && sameExtra(p)
+  const pool = state.presets;
+  return pool.find((p) => p.style === values.style && sameExtra(p)
       && same(p.color, values.color) && same(p.textColor, values.textColor))
-    || state.presets.find((p) => p.style === values.style && sameExtra(p))
-    || state.presets.find((p) => p.style === values.style)
+    || pool.find((p) => p.style === values.style && sameExtra(p))
+    || pool.find((p) => p.style === values.style)
     || {
       name: values.style, style: values.style, label: '', description: '',
     };
@@ -821,14 +1194,48 @@ function showMode() {
 }
 
 // what this panel is doing, for Page Studio's choice of view
+/** The section (0-based) of a button in a section's own text, by its place among page nodes. */
+function pageSection(html, position) {
+  const nodes = readParse(html || '').querySelectorAll('main > div > *');
+  const el = Number.isInteger(position) && nodes[position];
+  return el ? [...el.parentElement.parentElement.children].indexOf(el.parentElement) : null;
+}
+
 registerView('button', () => ({
   editing: Boolean(state.editing),
   busy: state.busy,
   open: isOpen(),
   label: state.editing ? (form.elements.label.value || '').trim() : '',
   blockIndex: state.editing?.scope === 'block' ? state.editing.blockIndex : null,
+  // a button in a section's own text: its section (Page Studio's path and section card, usta-com D-164)
+  section: state.editing?.scope === 'page' ? pageSection(state.liveHtml, state.editing.positions[0]) : null,
+  // which of that block's buttons (Page Studio's inspector marks its row, usta-com D-142)
+  position: state.editing?.scope === 'block' ? state.editing.position ?? null : null,
   addCount: state.addCount,
+  // the designs (+ Add › Button opens the first, usta-com D-145): null while loading
+  designs: state.listed ? state.presets.map(({ name }) => ({ name })) : null,
 }));
+
+/**
+ * The block's own button as a design (usta-com D-148), when the button is in a block whose code shows a
+ * plain link as its own button (`data-own-buttons`: Hero, Columns); else null.
+ */
+function ownButton(found) {
+  if (found?.scope !== 'block') return null;
+  const name = readBlock(state.liveHtml, found.blockIndex)?.name || '';
+  const blocks = (designChoices.dataset.ownButtons || '').split(',').map((b) => b.trim());
+  if (!name || !(blocks.includes('*') || blocks.includes(name))) return null;
+  const label = name.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  // "Hero's", "Columns'"
+  const owner = label.endsWith('s') ? `${label}'` : `${label}'s`;
+  return {
+    name: designChoices.dataset.own.replace('{block}', owner),
+    style: 'link',
+    label: '',
+    description: designChoices.dataset.ownHelp || '',
+    own: true,
+  };
+}
 
 /**
  * Opens a page button in the form, every property set from its whole paragraph.
@@ -838,8 +1245,15 @@ registerView('button', () => ({
 function startEdit(found, refill = false) {
   pause.stop();
   state.editing = found;
+  const own = ownButton(found);
+  if (own?.name !== state.own?.name) {
+    state.own = own;
+    renderDesignChoices();
+  }
   const values = parseSelection(found.html);
-  if (values) openEditor(matchPreset(values), values, { focus: false });
+  // a plain link in such a block is its own button, not a text link
+  const preset = values && own && values.style === 'link' ? own : values && matchPreset(values);
+  if (values) openEditor(preset, values, { focus: false });
   if (!refill) say('editLive');
   showMode();
 }
@@ -851,6 +1265,10 @@ function startEdit(found, refill = false) {
 function stopEdit(key, focus = false) {
   pause.stop();
   state.editing = null;
+  if (state.own) {
+    state.own = null;
+    renderDesignChoices();
+  }
   showMode();
   if (isOpen()) closeEditor(focus);
   say(key);
@@ -874,15 +1292,50 @@ function editBlockButton({ blockIndex, position }) {
   return true;
 }
 
-/** Page Studio: the author went to the block or the section from the path (as Done). */
-function finishEditing() {
+/**
+ * Page Studio: the author went to the block or the section from the path, or pressed Escape /
+ * Back (as Done): a change still waiting goes in first (from usta-com D-164).
+ */
+async function finishEditing() {
+  if (!state.editing) return;
+  if (pause.waiting && state.canEdit) {
+    pause.stop();
+    await writeButton(); // eslint-disable-line no-use-before-define
+  }
+  for (let i = 0; i < 50 && state.busy; i += 1) {
+    await timeout(100);
+  }
   if (!state.editing) return;
   state.dismissed = state.seen ?? '';
   stopEdit('doneEditing');
 }
 
+/**
+ * Page Studio's home (usta-com D-131): a design picked there opens for a new button, as picking it in
+ * the designs would.
+ * @returns {boolean} the design is open
+ */
+function addButton({ name } = {}) {
+  if (state.busy || state.inserting || state.editing) return false;
+  const preset = state.presets.find((p) => p.name === name);
+  if (!preset) return false;
+  pickPreset(preset);
+  return true;
+}
+
 registerCommand('button:edit', editBlockButton);
 registerCommand('button:done', finishEditing);
+registerCommand('button:add', addButton);
+// Page Studio's inspector (usta-com D-142): a page button's design and colour names, for its row
+// (with its block: a plain link in a Hero or Columns block is that block's own button, usta-com D-148)
+registerCommand('button:describe', (args) => {
+  const { html, blockIndex } = typeof args === 'string' ? { html: args } : args || {};
+  const values = typeof html === 'string' ? parseSelection(html) : null;
+  if (!values) return null;
+  const own = Number.isInteger(blockIndex) ? ownButton({ scope: 'block', blockIndex }) : null;
+  const design = own && values.style === 'link' ? own.name : matchPreset(values).name;
+  return { design, label: values.label, url: values.url };
+});
 
 /** The two places hold the same button (a highlight of the one already open). */
 const sameButton = (a, b) => a.scope === b.scope && (a.scope === 'block'
@@ -890,9 +1343,22 @@ const sameButton = (a, b) => a.scope === b.scope && (a.scope === 'block'
   : a.positions.some((i) => b.positions.includes(i)));
 
 /**
+ * A highlight that matches no button keeps the button open (usta-com D-148) when it is stale: the one
+ * seen when the panel last wrote, or one just after that write (DA can keep the highlight on
+ * the old text), or one in the block of a button being edited there (the cursor is still in
+ * it; leaving the block ends editing, followLive()).
+ */
+function keepEditing(html) {
+  const { editing } = state;
+  if (html === state.seenAtWrite || Date.now() - state.wroteAt < STALE_MS) return true;
+  return editing.scope === 'block' && state.blockIndex === editing.blockIndex;
+}
+
+/**
  * One look at what is highlighted in the page: a highlight in a button opens it; one
- * elsewhere ends editing; a plain caret (getSelection() has nothing) keeps what is open, as
- * DA reports no caret position.
+ * elsewhere ends editing (unless it is stale or in the button's block, keepEditing()); a
+ * plain caret (getSelection() has nothing) keeps what is open, as DA reports no caret
+ * position (usta-com D-103).
  */
 function lookAtSelection(html) {
   if (state.busy || pause.waiting) return; // a change is on its way: it wins
@@ -909,7 +1375,7 @@ function lookAtSelection(html) {
     if (state.message !== status.dataset.ambiguous) say('ambiguous');
   } else if (found) {
     if (!state.editing || !sameButton(state.editing, found)) startEdit(found);
-  } else if (state.editing) {
+  } else if (state.editing && !keepEditing(html)) {
     stopEdit('left');
   }
 }
@@ -1034,10 +1500,12 @@ async function writeButton() {
   const html = buildHtml({ ...values, url });
   if (html === editing.html) return; // nothing to change
   state.busy = true;
+  state.seenAtWrite = state.seen;
   say('applying');
   showMode();
   const problem = await tryWrite(editing, html);
   state.busy = false;
+  state.wroteAt = Date.now();
   const outcome = problem && (OUTCOMES[problem] || { key: 'updateFailed' });
   if (!outcome) say('applied');
   else if (outcome.stop) stopEdit(outcome.key);
@@ -1061,12 +1529,28 @@ form.addEventListener('input', (e) => {
   // a field's error clears as soon as the author edits it; submit re-checks
   if (e.target.getAttribute('aria-invalid') === 'true') setError(e.target, false);
   updatePreview();
+  // an ID the page already uses elsewhere: nothing to write (usta-com D-146; its note says where)
+  const typedId = toClassName(e.target.value || '');
+  if (e.target === form.elements.id && writtenId(typedId) !== typedId) return;
   if (e.isTrusted) scheduleWrite(e.target.type === 'text');
 });
-form.addEventListener('change', updatePreview);
-$('.btn-plugin-back').addEventListener('click', () => closeEditor());
+form.addEventListener('change', (e) => {
+  // the ID shows as it is written once the author leaves the field (`Join now` → join-now)
+  if (e.target === form.elements.id) e.target.value = toClassName(e.target.value);
+  updatePreview();
+});
+/**
+ * Back / Escape. Inside Page Studio the designs aren't shown while a page button is open, so
+ * there it ends editing, as Done (else the Button part would be empty, usta-com D-142); on its own the
+ * panel goes back to the designs as before.
+ */
+function leaveEditor() {
+  if (isEmbedded && state.editing) finishEditing();
+  else closeEditor();
+}
+$('.btn-plugin-back').addEventListener('click', leaveEditor);
 editor.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeEditor();
+  if (e.key === 'Escape') leaveEditor();
 });
 $('.btn-plugin-canvas').addEventListener('change', (e) => {
   preview.dataset.canvas = e.target.value;
@@ -1154,6 +1638,8 @@ async function init() {
   if (!sdk) {
     say('standalone');
     submit.disabled = true;
+    state.listed = true;
+    notifyChange();
     return;
   }
 
@@ -1169,6 +1655,8 @@ async function init() {
   const fromSheet = await loadSheet(context, actions, settings['buttons-sheet']);
   renderGallery();
   say(fromSheet ? null : 'defaults');
+  state.listed = true;
+  notifyChange();
 
   state.canEdit = canEditLive(capabilities, actions) && typeof actions.getSelection === 'function';
   if (state.canEdit) {

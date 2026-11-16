@@ -8,10 +8,11 @@
  *
  * An element is a CSS selector in the page as written; `selector@n` is the nth match (several
  * alike). Elements are found once, when the page loads: a later element the panel builds with the
- * same class never takes a message.
+ * same class never takes a message. Inside Page Studio the three views are parts of one page, so
+ * each looks only in its own part (`root`) and keeps its elements under its name (`view`).
  */
 
-const targets = new Map(); // element key → the element, as found when the page loaded
+const targets = new Map(); // `view|element` → the element, as found when the view loaded
 
 function find(key, root) {
   const at = key.lastIndexOf('@');
@@ -22,14 +23,17 @@ function find(key, root) {
 }
 
 /**
- * Sets a page's messages (`data-<message>` on each element).
+ * Sets a view's messages (`data-<message>` on each element).
  * @param {Object<string, Object<string, string>>} messages element → { message: text }
+ * @param {ParentNode} [root] where its elements are (its part of Page Studio's page)
+ * @param {string} [view] its name, as the `messages` tab names it
  */
-export function applyMessages(messages, root = document) {
+export function applyMessages(messages, root = document, view = '') {
   Object.entries(messages).forEach(([key, texts]) => {
-    const el = targets.get(key) || find(key, root);
+    const id = `${view}|${key}`;
+    const el = targets.get(id) || find(key, root);
     if (!el) return;
-    targets.set(key, el);
+    targets.set(id, el);
     Object.entries(texts).forEach(([name, text]) => el.setAttribute(`data-${name}`, text));
   });
 }
@@ -43,7 +47,7 @@ export function applyMessages(messages, root = document) {
 export function applySiteMessages(tabs, view) {
   (tabs?.messages || []).forEach((row) => {
     if (String(row.view || '').toLowerCase() !== view || !row.text) return;
-    const el = targets.get(row.element);
+    const el = targets.get(`${view}|${row.element}`);
     const name = String(row.message || '').trim();
     if (el && /^[a-z][a-z0-9-]*$/.test(name) && el.hasAttribute(`data-${name}`)) {
       el.setAttribute(`data-${name}`, row.text);

@@ -8,7 +8,7 @@
   <script type="module" src="/tools/page-studio/views/section/section.js"></script>
 </head>
 <body>
-  <main class="ss-plugin">
+  <main class="ss-plugin" data-panel="section">
     <header class="ss-plugin-intro">
       <div class="ss-plugin-title-row">
         <!-- the panel's icon, also the DA menu's -->
@@ -47,6 +47,9 @@
         "style": {
           "*": "Pick one or more. The site's styles for this section."
         },
+        "id": {
+          "*": "A name for links to this section. Letters, numbers and hyphens: spaces become hyphens."
+        },
         "spacing-top": {
           "*": "The gap between this section and the one above it. Not set: the site's usual gap."
         },
@@ -59,14 +62,28 @@
     <!-- How the fields are shown. sections: the cards the fields sit in, in order (fields in none go in
          "Other settings"); labels: shown instead of the sheet's; groups: headings inside a dropdown (values
          not listed go under "Other"); hidden: values not offered (still kept when editing a table that has
-         them); more: fields under "More options". -->
+         them); more: fields under "More options"; id: the ID field every section has (usta-com D-132, an `id` row,
+         added when the sheet has none). -->
     <script type="application/json" class="ss-plugin-layout">
       {
         "sections": [
           { "label": "Background", "keys": ["background", "background-color", "background-image"] },
           { "label": "Layout", "keys": ["style"] },
-          { "label": "Spacing", "keys": ["spacing-top", "spacing-bottom"] }
+          { "label": "Spacing", "keys": ["spacing-top", "spacing-bottom"] },
+          { "label": "ID", "keys": ["id"] }
         ],
+        "id": {
+          "label": "ID",
+          "placeholder": "e.g. join-now",
+          "link": "Link to it with #{id}, e.g. /page#{id}.",
+          "taken": "#{id} is already used by {where}. It wasn't added: pick another ID.",
+          "whereSection": "Section {n}",
+          "whereBlock": "the {block} block in Section {n}",
+          "whereButton": "the button “{label}” in Section {n}",
+          "whereBlockButton": "the button “{label}” in the {block} block, Section {n}",
+          "whereHeading": "the heading “{label}” in Section {n}",
+          "whereReserved": "the site itself (it uses this ID on every page)"
+        },
         "labels": {
           "background": "Background",
           "background-color": "Background colour",

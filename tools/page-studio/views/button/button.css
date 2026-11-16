@@ -296,10 +296,17 @@
   margin: 0;
 }
 
-/* colours, icon and new tab only where the design and the site take them (configuration) */
+/* colours, icon and new tab only where the design and the site take them (configuration); the
+   corners and the fill only for a button design of a site that reads `[…]` options, the ID only
+   for such a site (it is written as an option) */
 .btn-plugin .btn-plugin-editor:not(.has-colours) .btn-plugin-card-colours,
 .btn-plugin .btn-plugin-editor:not(.has-icons) .btn-plugin-icon-group,
-.btn-plugin .btn-plugin-editor:not(.has-new-tab) [data-card="options"] {
+.btn-plugin .btn-plugin-editor:not(.has-new-tab, .has-colours) [data-card="options"],
+.btn-plugin .btn-plugin-editor:not(.has-new-tab) .btn-plugin-switch:has(#btn-plugin-new-tab),
+.btn-plugin .btn-plugin-editor:not(.has-colours) .btn-plugin-corners,
+.btn-plugin .btn-plugin-editor:not(.has-colours) .btn-plugin-fill,
+.btn-plugin .btn-plugin-editor:not(.has-options) [data-card="id"],
+.btn-plugin .btn-plugin-editor.is-link .btn-plugin-size {
   display: none;
 }
 
@@ -349,11 +356,13 @@
   gap: 6px;
 }
 
-.btn-plugin .btn-plugin-canvas label {
+.btn-plugin .btn-plugin-canvas label,
+.btn-plugin .btn-plugin-chips label {
   position: relative;
   cursor: pointer;
 }
 
+.btn-plugin .btn-plugin-chips input,
 .btn-plugin .btn-plugin-canvas input,
 .btn-plugin .btn-plugin-swatch input {
   position: absolute;
@@ -365,7 +374,8 @@
   cursor: pointer;
 }
 
-.btn-plugin .btn-plugin-canvas span {
+.btn-plugin .btn-plugin-canvas span,
+.btn-plugin .btn-plugin-chips span {
   display: flex;
   align-items: center;
   min-height: 32px;
@@ -377,18 +387,21 @@
   pointer-events: none;
 }
 
-.btn-plugin .btn-plugin-canvas label:hover span {
+.btn-plugin .btn-plugin-canvas label:hover span,
+.btn-plugin .btn-plugin-chips label:hover span {
   border-color: var(--ss-gray-700);
 }
 
-.btn-plugin .btn-plugin-canvas input:checked + span {
+.btn-plugin .btn-plugin-canvas input:checked + span,
+.btn-plugin .btn-plugin-chips input:checked + span {
   border-color: var(--ss-accent);
   background-color: var(--ss-accent);
   color: #fff;
   font-weight: 700;
 }
 
-.btn-plugin .btn-plugin-canvas input:focus-visible + span {
+.btn-plugin .btn-plugin-canvas input:focus-visible + span,
+.btn-plugin .btn-plugin-chips input:focus-visible + span {
   outline: 2px solid var(--ss-accent);
   outline-offset: 2px;
 }
@@ -568,3 +581,145 @@
     transition: none;
   }
 }
+
+/*
+ * Inside Page Studio its home lists the designs (usta-com D-138): the editor has no "All designs" link
+ * (Page Studio's Back to the list goes there), and the gallery no intro line.
+ */
+.sb-embedded .btn-plugin .btn-plugin-back,
+.sb-embedded .btn-plugin .btn-plugin-intro .ss-plugin-lead {
+  display: none;
+}
+
+.sb-embedded .btn-plugin .btn-plugin-editor-head {
+  justify-content: flex-start;
+}
+
+/* the editor's design switch (usta-com D-143): the offered designs as samples, the current one marked */
+.btn-plugin .btn-plugin-design-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+  margin-bottom: var(--ss-gap);
+}
+
+.btn-plugin .btn-plugin-design-choice {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  min-width: 0;
+  overflow: hidden;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--ss-radius-field);
+  padding: 10px 8px 8px;
+  background-color: var(--ss-gray-50);
+  box-shadow: var(--ss-shadow-card);
+  color: var(--ss-gray-900);
+  font: inherit;
+  font-size: var(--ss-text-m);
+  cursor: pointer;
+}
+
+.btn-plugin .btn-plugin-design-choice:hover {
+  box-shadow: 0 0 0 1px var(--ss-accent), 0 1px 2px rgb(0 0 0 / 5%);
+}
+
+.btn-plugin .btn-plugin-design-choice[aria-pressed="true"] {
+  background-color: var(--ss-accent-soft);
+  box-shadow: 0 0 0 2px var(--ss-accent);
+  font-weight: 700;
+}
+
+.btn-plugin .btn-plugin-design-choice:focus-visible {
+  outline: 2px solid var(--ss-accent);
+  outline-offset: 2px;
+}
+
+/* a sample is the real cta-button, at a small size (not scaled: a scaled one keeps its full width) */
+.btn-plugin .btn-plugin-design-sample {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  min-height: 32px;
+}
+
+.btn-plugin .btn-plugin-design-sample .cta-button {
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px 12px;
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.btn-plugin .btn-plugin-design-name {
+  max-width: 100%;
+  font-size: var(--ss-text-s);
+  line-height: 1.3;
+  text-align: center;
+}
+
+/* the block's own button (usta-com D-148): its block's CSS isn't here, so a plain outlined pill stands for it */
+.btn-plugin .btn-plugin-own-sample {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  border: 1px dashed var(--ss-gray-700);
+  border-radius: 9999px;
+  padding: 4px 12px;
+  color: var(--ss-gray-900);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  line-height: 16px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.btn-plugin .btn-plugin-own-sample.is-large {
+  min-height: 40px;
+  padding: 8px 20px;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+/* Inside Page Studio (usta-com D-166): the Style card instead of the designs; the choices show the real
+   values, so the "Design default" chips go (but for a design the card can't name: .is-other) */
+.btn-plugin .btn-plugin-editor.has-look .btn-plugin-design-choices,
+.btn-plugin .btn-plugin-editor.has-look .btn-plugin-design,
+.btn-plugin .btn-plugin-editor.has-look:not(.is-other) .btn-plugin-look .btn-plugin-default,
+.btn-plugin .btn-plugin-editor.has-look.is-other .btn-plugin-size {
+  display: none;
+}
+
+.btn-plugin .btn-plugin-look {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+/* the choices under their (floated) label, as the swatches (a row without a help line too) */
+.btn-plugin .btn-plugin-look .btn-plugin-chips {
+  clear: both;
+}
+
+/* Inside Page Studio (usta-com D-167): the preview stays at the top of the editor as its cards scroll
+   (Page Studio's view scrolls; the editor's footer is held at the bottom the same way) */
+.btn-plugin .btn-plugin-stage.is-pinned {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: -12px -16px 0;
+  border-bottom: 1px solid var(--ss-gray-200);
+  padding: 12px 16px 10px;
+  background-color: #fff;
+}
+
+.btn-plugin .btn-plugin-stage.is-pinned .btn-plugin-preview {
+  min-height: 72px;
+  padding: 12px;
+}
+

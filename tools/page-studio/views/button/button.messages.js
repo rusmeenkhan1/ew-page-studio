@@ -44,7 +44,10 @@ export default {
     'no-icon': 'No icon',
     'new-tab': 'Opens in a new tab',
     'same-tab': 'Opens in the same tab',
-    'text-colour': '{colour} text'
+    'text-colour': '{colour} text',
+    'no-id': 'No ID',
+    'corners': '{corners} corners',
+    'fill': '{fill}'
   },
   '#btn-plugin-label-error': {
     message: 'Enter the button text.'
@@ -65,5 +68,23 @@ export default {
     insert: 'Insert button',
     update: 'Update button',
     'done-editing': 'Done'
+  },
+  '.btn-plugin-design-choices': {
+    sample: 'Button',
+    own: '{block} own style',
+    'own-help': 'The block shows this link in its own way (as a button or a link). Pick a design to change its look.',
+  },
+  '.btn-plugin-look-other': {
+    text: 'This button has the “{name}” design: pick a size to change it.',
+  },
+  '.ss-plugin-id-note': {
+    link: 'Link to it with #{id}, e.g. /page#{id}.',
+    taken: '#{id} is already used by {where}. It wasn\'t added: pick another ID.',
+    'where-section': 'Section {n}',
+    'where-block': 'the {block} block in Section {n}',
+    'where-button': 'the button “{label}” in Section {n}',
+    'where-block-button': 'the button “{label}” in the {block} block, Section {n}',
+    'where-heading': 'the heading “{label}” in Section {n}',
+    'where-reserved': 'the site itself (it uses this ID on every page)',
   }
 };

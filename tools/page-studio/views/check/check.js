@@ -15,7 +15,7 @@ import messages from './check.messages.js';
 import { applyMessages, applySiteMessages } from '../../shared/messages.js';
 
 // the view's words (its messages module), on the page before anything reads them
-applyMessages(messages);
+applyMessages(messages, document, 'check');
 
 const $ = (selector) => document.querySelector(selector);
 const status = $('.ss-plugin-status');

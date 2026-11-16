@@ -18,7 +18,7 @@
  */
 
 import {
-  INSTRUMENTATION, parse, cellText, clean, trimEnd,
+  INSTRUMENTATION, parse, readParse, cellText, clean, trimEnd,
 } from '../../shared/dom.js';
 
 const NAME = 'section-metadata'; // `Section Metadata` normalises to the same
@@ -77,7 +77,7 @@ function sectionRows(section) {
  *   `blocks`: the block divs in blockIndex order, with their section index and name
  */
 export function readDocument(html) {
-  const doc = parse(html);
+  const doc = readParse(html); // read only
   const tables = [];
   const blocks = [];
   doc.querySelectorAll('main > div').forEach((el, section) => {

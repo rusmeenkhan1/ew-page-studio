@@ -442,3 +442,18 @@
   margin: 0;
   font-size: var(--ss-text-m);
 }
+
+/*
+ * Inside Page Studio a new block was picked on its home, and the path names it (usta-com D-138): no Block
+ * list (nor the line about swapping it) while it is not added yet.
+ */
+.sb-embedded .bs-plugin:has(.bs-mode[data-mode="trial"]) .bs-block-card > .bs-row,
+.sb-embedded .bs-plugin .bs-trial-swap {
+  display: none;
+}
+
+.sb-embedded .bs-plugin:has(.bs-mode[data-mode="trial"]) .bs-block-card {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}

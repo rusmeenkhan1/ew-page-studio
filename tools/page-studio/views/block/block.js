@@ -48,23 +48,27 @@ import renderContent from './content-form.js';
 import {
   DA_CONTENT, DA_SOURCE, NO_STALE, timeout, connect, canEditLive, trackCursor, sourceUrl,
   readSheet, savedSource, watchSaved, liveWaiter, onLiveDocument, registerView, notifyChange,
-  isEmbedded, hasCommand, runCommand, loadConfig, codeOrigin, configCards, configHelp,
+  isEmbedded, hasCommand, runCommand, registerCommand, loadConfig, codeOrigin, configCards,
+  configHelp,
 } from '../../shared/da.js';
 import { parseValues, parseDescriptions, parseWhen } from '../../shared/sheet.js';
 import { buildLibrary, contentNames } from '../../shared/library.js';
 import { HEX_COLOR, colourName } from '../../shared/colour.js';
 import {
-  toClassName, metadataCount, settingsTable, buttonLink,
+  toClassName, metadataCount, settingsTable, buttonLink, usedIds, otherIdUse, readParse,
 } from '../../shared/dom.js';
-import { messenger, settingsCard, swatchButton } from '../../shared/ui.js';
+import {
+  messenger, settingsCard, swatchButton, showIdNote,
+} from '../../shared/ui.js';
 import { pauseTimer, sendInBlock, replaceAtCursor } from '../../shared/write.js';
 import messages from './block.messages.js';
 import { applyMessages, applySiteMessages } from '../../shared/messages.js';
 
-// the view's words (its messages module), on the page before anything reads them
-applyMessages(messages);
-
-const $ = (selector) => document.querySelector(selector);
+// the view's own part of the page: its page, or its part of Page Studio's one page (usta-com D-141)
+const root = document.querySelector('[data-panel="block"]') || document;
+// the view's words (its messages module), in its part before anything reads them
+applyMessages(messages, root, 'block');
+const $ = (selector) => root.querySelector(selector);
 const status = $('.ss-plugin-status');
 const form = $('#bs-form');
 const blockSelect = $('#bs-block');
@@ -101,6 +105,25 @@ function applyLayout(tabs) {
   if (cards) LAYOUT.groups = cards;
   HELP = { ...HELP, ...configHelp(tabs, 'block') };
 }
+/**
+ * The ID every block has (usta-com D-132): written as its `id-<name>` option (`Cards (news, id-join-now)`),
+ * not a row, as most blocks show every row as content. The site's code makes it the block's `id`.
+ */
+const ID_FIELD = {
+  key: 'id',
+  label: LAYOUT.id?.label || 'ID',
+  kind: 'id',
+  choices: [],
+  id: 'bs-id',
+  placeholder: LAYOUT.id?.placeholder || '',
+  descriptions: {},
+  when: { row: [], choice: {} },
+};
+const ID_PREFIX = 'id-';
+/** The block's ID option in its variant classes ('' when none). */
+const idOption = (variants = []) => variants.find((v) => v.startsWith(ID_PREFIX)) || '';
+/** Every block's fields end with the ID field (unless its sheet has an `id` row). */
+const withId = (fields) => (fields.some((f) => f.key.toLowerCase() === 'id') ? fields : [...fields, ID_FIELD]);
 
 const state = {
   actions: null,
@@ -117,7 +140,13 @@ const state = {
   // the block just added (its blockIndex): the panel shows the selector though the cursor is
   // still in it, until the cursor's block changes
   added: null,
+  // where the cursor was when the panel placed the trial block (DA may leave it after the block,
+  // in no block): until it moves, the placed block stays the one being added (usta-com D-162)
+  trialCursor: undefined,
+  held: false, // picks made while the cursor wasn't in the placed block: sent once it is (usta-com D-163)
+  placedCount: 0, // the page's blocks just after the placement (an Undo or a block above shows)
   addCount: 0, // blocks added (Add block, Insert): Page Studio goes home after each
+  listed: false, // the blocks sheet has been read (or can't be): Page Studio lists them on + Add
   kept: [], // its variant classes the sheet doesn't list (kept as they are)
   applying: false,
   again: false, // a pick came in while applying
@@ -131,6 +160,9 @@ const liveFeed = liveWaiter(); // waits for the next live document
 // a pick reaches the page after a pause (shared/write.js)
 // eslint-disable-next-line no-use-before-define -- apply() is below, with the writes
 const pause = pauseTimer(() => apply());
+// after Add block, DA's own messages about the add come within this; a later one with the
+// cursor in that block is a click on it (usta-com D-160)
+const ADDED_CLICK_MS = 800;
 
 const TONES = {
   applying: 'info',
@@ -147,6 +179,7 @@ const TONES = {
   'settings-restored': 'warning',
   'not-inside': 'warning',
   'in-block': 'warning',
+  'click-in': 'warning',
 };
 
 /** @param {string|null} key a data-* message: loading, standalone, missing go above the form */
@@ -242,7 +275,8 @@ async function loadSheet(site) {
     const isContent = (row) => row.type.toLowerCase() === 'content';
     state.blocks.forEach(({ name }) => {
       const own = library.rowsFor(name);
-      state.fields[name] = own.filter((row) => !isContent(row)).map(parseField);
+      // every block's fields end with the ID field (usta-com D-132)
+      state.fields[name] = withId(own.filter((row) => !isContent(row)).map(parseField));
       // keys as written, lower case: `item`, `row-image`, `profile/text`, `text-2`, `column1`
       state.names[name] = contentNames(own);
     });
@@ -324,12 +358,23 @@ function fieldValues() {
   });
 }
 
+/** Where the edited block is, for the ID check (its own use of its ID is left out). */
+const ownPlace = () => ({ kind: 'block', blockIndex: state.editing?.index ?? null });
+
 /** @returns {{variants: string[], props: {key: string, value: string}[]}} what the form says */
 function readFields() {
   const variants = [];
   const props = [];
   fieldValues().forEach(({ field, values }) => {
-    if (isClass(field)) variants.push(...values);
+    if (field.kind === 'id') {
+      // an ID the page already uses elsewhere isn't written (usta-com D-146): the block keeps its own
+      const id = toClassName(values[0] || '');
+      const own = idOption(state.editing?.block.variants).slice(ID_PREFIX.length);
+      // (an empty field takes the ID off)
+      const taken = id && otherIdUse(id, usedIds(state.liveHtml), own, ownPlace());
+      const write = taken ? own : id;
+      if (write) variants.push(`${ID_PREFIX}${write}`);
+    } else if (isClass(field)) variants.push(...values);
     else props.push({ key: field.key, value: values.join(', ') });
   });
   return { variants: [...variants, ...state.kept], props };
@@ -346,12 +391,36 @@ function rowSummary(row) {
     .querySelector('.ss-plugin-swatch[aria-pressed="true"]:not(.ss-plugin-swatch-none)');
   if (swatch) return swatch.textContent.trim();
   const select = control.querySelector('select');
-  if (select?.value) return select.selectedOptions[0].textContent;
+  const chosen = select?.value && select.selectedOptions[0];
+  if (chosen && !chosen.hidden) return chosen.textContent;
+  // the ID as it is written (usta-com D-132): #join-now
+  if (row.dataset.kind === 'id') {
+    const id = toClassName(control.querySelector('input').value);
+    return id ? `#${id}` : '';
+  }
   return control.querySelector('input[type="text"]')?.value.trim() || '';
+}
+
+/** The typed ID is used elsewhere in the page (usta-com D-146): it isn't written. */
+function idTaken() {
+  const input = form.querySelector(`#${ID_FIELD.id}`);
+  const own = idOption(state.editing?.block.variants).slice(ID_PREFIX.length);
+  return Boolean(input
+    && otherIdUse(toClassName(input.value), usedIds(state.liveHtml), own, ownPlace()));
+}
+
+/** The ID field's line: how to link to the block, or that the page already uses the ID. */
+function updateIdNote() {
+  const input = form.querySelector(`#${ID_FIELD.id}`);
+  const note = input?.parentElement.querySelector('.ss-plugin-id-note');
+  if (!note) return;
+  const own = idOption(state.editing?.block.variants).slice(ID_PREFIX.length);
+  showIdNote(note, toClassName(input.value), usedIds(state.liveHtml), own, ownPlace());
 }
 
 /** "Banner, Medium height", "Space above: Large": each card's title line says what is picked. */
 function updateSummaries() {
+  updateIdNote();
   fieldsEl.querySelectorAll('.ss-plugin-section').forEach((card) => {
     const rows = [...card.querySelectorAll('.bs-row:not([hidden])')];
     const named = rows.length > 1 && !card.dataset.plain;
@@ -362,11 +431,28 @@ function updateSummaries() {
   });
 }
 
+/**
+ * Inside Page Studio (usta-com D-161): the cards with something set are open, the others folded (their
+ * title line says Default). `fold`: fold the unused ones too (a block just opened); else only
+ * open the ones that are used now, so a card the author opened stays open. On its own the
+ * panel keeps every card open, as before.
+ */
+function openUsedCards(fold = false) {
+  if (!isEmbedded) return;
+  fieldsEl.querySelectorAll('details.ss-plugin-section').forEach((card) => {
+    const used = [...card.querySelectorAll('.bs-row:not([hidden])')].some((row) => rowSummary(row));
+    if (used) card.open = true;
+    else if (fold) card.open = false;
+  });
+}
+
 /** Hides the `when` rows and choices whose styles aren't picked. */
 function showWhen() {
   fieldValues().forEach(({ field, shown, allows }) => {
     const row = fieldsEl.querySelector(`.bs-row[data-field="${field.id}"]`);
     if (!row) return;
+    // a pick brought this row in: its card opens (inside Page Studio its cards fold, usta-com D-161)
+    if (isEmbedded && row.hidden && shown && state.editing) row.closest('details')?.setAttribute('open', '');
     row.hidden = !shown;
     row.querySelectorAll(`[name="${field.id}"]`).forEach((input) => {
       const label = input.closest('label');
@@ -484,7 +570,7 @@ const CHOICE_KINDS = ['variant', 'variants', 'multi'];
 
 /** One row: the setting's name, then its control. */
 function renderField(field) {
-  const grouped = field.kind !== 'select' && field.kind !== 'text';
+  const grouped = !['select', 'text', 'id'].includes(field.kind);
   const row = document.createElement(grouped ? 'fieldset' : 'div');
   row.className = 'bs-row';
   row.dataset.kind = field.kind;
@@ -501,6 +587,17 @@ function renderField(field) {
   } else {
     title.htmlFor = field.id;
     control.append(inputControl(field));
+    if (field.kind === 'id') {
+      const note = document.createElement('p');
+      note.className = 'ss-plugin-id-note';
+      note.setAttribute('role', 'status');
+      note.hidden = true;
+      // how to link, or where the ID is used (usta-com D-146, D-157): the layout JSON's texts
+      const texts = LAYOUT.id || {};
+      ['link', 'taken', 'whereSection', 'whereBlock', 'whereButton', 'whereBlockButton',
+        'whereHeading', 'whereReserved'].forEach((key) => { note.dataset[key] = texts[key] || ''; });
+      control.append(note);
+    }
   }
   row.append(title);
   const help = rowHelp(field);
@@ -594,6 +691,14 @@ function fillFields(block) {
       fillClasses(field, inputs, block);
       return;
     }
+    if (field.kind === 'id') {
+      const option = idOption(block.variants);
+      if (option) listed.add(option);
+      const id = option.slice(ID_PREFIX.length);
+      // the text as typed stays while it gives the same ID (`Join now` → join-now)
+      if (toClassName(inputs[0].value) !== id) inputs[0].value = id;
+      return;
+    }
     const row = block.rows.find(([key]) => toClassName(key) === toClassName(field.key));
     const value = row ? row[1] : '';
     if (field.kind === 'multi') fillMulti(field, inputs, value);
@@ -644,6 +749,13 @@ function applied(result, editing) {
 async function apply() {
   pause.done();
   if (!state.editing) return;
+  // the placed block, the cursor not in it: DA would refuse (it replaces the block at the
+  // cursor), so the picks wait until the author clicks in it (usta-com D-163)
+  if (state.trial && state.trialCursor !== undefined) {
+    state.held = true;
+    say('click-in');
+    return;
+  }
   if (state.applying) {
     state.again = true;
     return;
@@ -689,7 +801,7 @@ function scheduleApply(typing) {
 
 /** The block's property keys: their rows are settings, not content. */
 const propKeys = (name) => (state.fields[name] || [])
-  .filter((f) => f.kind !== 'variant' && f.kind !== 'variants').map((f) => f.key);
+  .filter((f) => !['variant', 'variants', 'id'].includes(f.kind)).map((f) => f.key);
 
 /** An image address the panel can show: a blob: copy of a DA image, else the address. */
 function thumbnail(src) {
@@ -841,7 +953,33 @@ registerView('block', () => ({
   label: state.editing ? blockLabel(state.editing.block.name) : '',
   index: state.editing?.index ?? null,
   addCount: state.addCount,
+  // the blocks Page Studio's home lists (usta-com D-131): null while loading
+  choices: state.listed ? state.blocks.map(({ name, label }) => ({ name, label })) : null,
+  // a block picked on Page Studio's home that isn't placed goes back there with this (usta-com D-138)
+  live: Boolean(state.canEdit),
+  message: { tone: message.dataset.tone || '', text: message.textContent.trim() },
 }));
+
+/**
+ * Page Studio's home (usta-com D-131): a block picked there is added at the cursor, as choosing it in
+ * the Block list would (placed as a trial block with the live document, else set up for Insert).
+ * @returns {boolean} the block was chosen
+ */
+function addBlock({ name } = {}) {
+  if (state.busy || state.applying || (state.editing && !state.trial)) return false;
+  if (!state.blocks.some((b) => b.name === name)) return false;
+  blockSelect.value = name;
+  blockSelect.dispatchEvent(new Event('change', { bubbles: true }));
+  return true;
+}
+
+registerCommand('block:add', addBlock);
+// Page Studio's Back while a placed block waits for Add block / Cancel: Cancel (usta-com D-163)
+registerCommand('block:cancel', () => {
+  if (!state.trial || state.busy) return false;
+  removeTrial(); // eslint-disable-line no-use-before-define
+  return true;
+});
 
 /**
  * Styles the page block at the cursor: its block, style, options and properties in the form.
@@ -851,13 +989,14 @@ function startEdit(index, block, trial = false) {
   pause.stop();
   state.editing = { index, block };
   state.trial = trial;
-  if (!state.fields[block.name]) state.fields[block.name] = [];
+  if (!state.fields[block.name]) state.fields[block.name] = withId([]);
   if (![...blockSelect.options].some((o) => o.value === block.name)) {
     blockSelect.append(new Option(blockLabel(block.name), block.name)); // a block the sheet lacks
   }
   blockSelect.value = block.name;
   renderFields();
   state.kept = fillFields(block);
+  openUsedCards(true); // only what the block uses is open (usta-com D-161)
   setContent(block);
   showMode();
 }
@@ -866,6 +1005,8 @@ function startInsert() {
   pause.stop();
   state.editing = null;
   state.trial = false;
+  state.trialCursor = undefined;
+  state.held = false;
   state.kept = [];
   state.content = null;
   blockSelect.value = '';
@@ -889,9 +1030,15 @@ function refreshEdit(block) {
   const rowValue = (key) => block.rows.find(([k]) => toClassName(k) === toClassName(key))?.[1] || '';
   const same = block.variants.length === picked.size && block.variants.every((v) => picked.has(v))
     && now.props.every(({ key, value }) => rowValue(key) === value);
-  if (!same) state.kept = fillFields(block);
+  if (!same) {
+    state.kept = fillFields(block);
+    openUsedCards(); // a setting now used (typed in the page) opens its card
+  }
   showMode();
 }
+
+/** The page's blocks (live document). */
+const blockCount = (html) => readParse(html).querySelectorAll('main [data-block-index]').length;
 
 /* ---- live changes ----------------------------------------------------- */
 
@@ -911,15 +1058,44 @@ function cursorBlockIndex() {
 }
 
 /**
+ * The trial block just placed, the cursor still where DA left it (after the block): it stays
+ * open (usta-com D-162); once the cursor moves, the panel follows it again.
+ * @returns {boolean} the cursor is handled (nothing more to follow)
+ */
+function followTrial(changed) {
+  // the page has other blocks than just after the placement (an Undo took it out, a block came
+  // above it): the placed block can't be told any more — the trial ends (usta-com D-163)
+  const count = blockCount(state.liveHtml);
+  const placed = readBlock(state.liveHtml, state.editing.index);
+  if (count !== state.placedCount || placed?.name !== state.editing.block.name) {
+    startInsert();
+    say(count > state.placedCount && placed ? 'left' : null);
+    return true;
+  }
+  if (state.blockIndex === state.trialCursor) {
+    if (changed) refreshEdit(placed);
+    return true;
+  }
+  state.trialCursor = undefined;
+  // now in the block: the picks held meanwhile go in
+  if (state.held && state.blockIndex === state.editing.index) {
+    state.held = false;
+    scheduleApply(false);
+  }
+  return false;
+}
+
+/**
  * The panel follows the cursor, in the Layout and the Content view alike: in a block,
  * that block's settings; anywhere else, the Block selector. While a change is on its way the
  * panel waits, and looks again as soon as it is done (a move made meanwhile isn't lost). Right
- * after Add block the cursor is still in that block, but the selector shows until the
- * cursor's block changes.
+ * after Add block the cursor is still in that block, but the selector shows (usta-com D-118) until the
+ * cursor's block changes, or the author clicks that block again (onLive(), usta-com D-160).
  * @param {boolean} [changed] the page changed (the block at the cursor is read again)
  */
 function followCursor(changed = false) {
   if (state.busy || state.applying) return;
+  if (state.trial && state.trialCursor !== undefined && followTrial(changed)) return;
   clearInBlockNote();
   const index = cursorBlockIndex();
   const block = readBlock(state.liveHtml, index);
@@ -939,7 +1115,11 @@ function followCursor(changed = false) {
   say(note);
 }
 
-/** The live document or selection changed (DA sends both, in either view). */
+/**
+ * The live document or selection changed (DA sends both, in either view). After Add block, a
+ * message with the page as it was and the cursor in the added block, once DA's own answers to
+ * the add are in (ADDED_CLICK_MS), is the author clicking that block: it opens (usta-com D-160).
+ */
 function onLive({ html, selection }) {
   const changed = html !== state.liveHtml;
   if (changed) {
@@ -947,13 +1127,12 @@ function onLive({ html, selection }) {
     liveFeed.notify(html);
   }
   state.blockIndex = selection?.blockIndex ?? null;
+  if (!changed && state.added !== null && state.blockIndex === state.added
+    && Date.now() - state.addedAt > ADDED_CLICK_MS) state.added = null;
   followCursor(changed);
 }
 
 /* ---- insert, and trial blocks ------------------------------------ */
-
-const blockCount = (html) => new DOMParser().parseFromString(html, 'text/html')
-  .querySelectorAll('main [data-block-index]').length;
 
 /** Is some text highlighted in the page? (an insert or a placement would replace it) */
 async function highlighted() {
@@ -1085,6 +1264,33 @@ async function undoPlacement(before, after, index) {
 }
 
 /**
+ * Says why a block wasn't placed, with DA's own reason after the message (usta-com D-144: to find out
+ * why DA refuses in a signed-in session): `(DA: …)`.
+ */
+function notPlaced(key, detail) {
+  say(key);
+  const text = String(detail || '').trim().slice(0, 200);
+  if (text) message.textContent += ` ${message.dataset.detail.replace('{detail}', text)}`;
+}
+
+/** DA's answer to a write, in a few words (its error code, else its fields). */
+const answerText = (result) => (result && typeof result === 'object'
+  ? result.error || result.message || JSON.stringify(result) : String(result));
+
+/**
+ * The new block: the one the page gained (DA's answer may put the cursor after it); next to one
+ * just like it, DA's cursor tells which (usta-com D-163).
+ */
+function placedIndex(result, before, after) {
+  const at = result.selection?.blockIndex;
+  const index = addedBlock(before, after) ?? at;
+  const same = (a, b) => a && b && JSON.stringify([a.name, a.variants, a.rows])
+    === JSON.stringify([b.name, b.variants, b.rows]);
+  const twin = Number.isInteger(at) && at !== index;
+  return twin && same(readBlock(after, at), readBlock(after, index)) ? at : index;
+}
+
+/**
  * Puts the chosen block on the line at the cursor as a trial block. A replace of that line
  * keeps the cursor in the new block (da-live replaceHTMLAtCursor()), so every pick after it
  * changes the block in the page.
@@ -1096,7 +1302,7 @@ async function placeTrial(name) {
   try {
     if (!state.liveHtml) await nextLive('', 3000);
     if (!state.liveHtml) {
-      say('not-placed');
+      notPlaced('not-placed', message.dataset.noLive);
       return;
     }
     // the cursor is still in a block (e.g. the one just added): a replace would take its place
@@ -1111,14 +1317,18 @@ async function placeTrial(name) {
     const before = state.liveHtml;
     const metadata = savedMetadata();
     const { result, after } = await replaceAtCursor({
-      actions: state.actions, html: await exampleTable(name), before, next: nextLive,
+      actions: state.actions,
+      html: await exampleTable(name),
+      before,
+      next: nextLive,
+      current: () => state.liveHtml, // the live message may come before DA's answer
     });
     if (!after) {
-      say(APPLY_ERRORS[result?.error] || 'not-placed');
+      notPlaced(APPLY_ERRORS[result?.error] || 'not-placed', answerText(result));
       return;
     }
     state.liveHtml = after;
-    const index = result.selection?.blockIndex ?? addedBlock(before, after);
+    const index = placedIndex(result, before, after);
     // the page lost more than an empty line
     if (contentSignature(before) !== contentSignature(after, index)) {
       await undoPlacement(before, after, index);
@@ -1126,20 +1336,25 @@ async function placeTrial(name) {
     }
     const block = readBlock(after, index);
     if (!block) {
-      say(blockCount(after) > blockCount(before) ? 'not-inside' : 'not-placed');
-      return;
-    }
-    if (result.selection?.blockIndex !== index) {
-      say('not-inside'); // on the page, but the cursor isn't in it: a click styles it
+      const grew = blockCount(after) > blockCount(before);
+      if (grew) say('not-inside');
+      else {
+        notPlaced('not-placed', message.dataset.noBlock
+          .replace('{before}', blockCount(before)).replace('{after}', blockCount(after)));
+      }
       return;
     }
     state.busy = null;
     startEdit(index, block, true);
+    // the cursor isn't in it (DA leaves it after the block): it is still the block being added,
+    // its options open, until the cursor goes elsewhere (usta-com D-162)
+    state.trialCursor = state.blockIndex === index ? undefined : state.blockIndex;
+    state.placedCount = blockCount(after);
     followExample(); // the example closest to the picks, as they change
     say('placed');
     watchMetadata(await metadata);
-  } catch {
-    say('not-placed');
+  } catch (e) {
+    notPlaced('not-placed', e?.message || String(e));
   } finally {
     state.busy = null;
     if (!state.editing) startInsert();
@@ -1151,6 +1366,11 @@ async function placeTrial(name) {
 /** A trial block becomes another block (the library example of the new one). */
 async function swapTrial(name) {
   const { index } = state.editing;
+  if (state.trialCursor !== undefined) { // DA changes only the block at the cursor (usta-com D-163)
+    blockSelect.value = state.editing.block.name;
+    say('click-in');
+    return;
+  }
   state.busy = 'placing';
   say('placing');
   showMode();
@@ -1178,6 +1398,13 @@ async function swapTrial(name) {
 
 /** Add block: the trial block stays, and the Block selector is ready for the next one. */
 async function keepTrial() {
+  // picks that can't go in yet (the cursor isn't in the placed block): first a click in it
+  if (state.trialCursor !== undefined && (pause.waiting || state.held)) {
+    pause.stop();
+    state.held = true;
+    say('click-in');
+    return;
+  }
   // a pick still waiting goes in first, and one on its way is waited for
   if (pause.waiting) {
     pause.stop();
@@ -1189,6 +1416,7 @@ async function keepTrial() {
   if (!state.trial) return; // the cursor went elsewhere meanwhile; the panel followed it
   // the selector at once, for the next block, though the cursor is still in this one
   state.added = state.editing?.index ?? null;
+  state.addedAt = Date.now();
   state.addCount += 1; // before the reset, which tells Page Studio (notifyChange)
   startInsert();
   say('kept');
@@ -1196,6 +1424,10 @@ async function keepTrial() {
 
 /** Remove: the trial block goes and the empty line it took is back. */
 async function removeTrial() {
+  if (state.trialCursor !== undefined) { // DA changes only the block at the cursor (usta-com D-163)
+    say('click-in');
+    return;
+  }
   pause.stop();
   state.busy = 'removing';
   showMode();
@@ -1224,6 +1456,8 @@ form.addEventListener('input', (e) => {
   if (!(e.isTrusted || e.detail?.byAuthor) || e.target === blockSelect) return;
   if (!state.editing && message.dataset.tone !== 'error') say(null);
   updateSummaries(); // typed text and colour picks show on their card's title line
+  // an ID the page already uses elsewhere: nothing to write (usta-com D-146; its note says where)
+  if (e.target.id === ID_FIELD.id && idTaken()) return;
   scheduleApply(e.target.type === 'text');
 });
 form.addEventListener('change', (e) => {
@@ -1248,6 +1482,11 @@ form.addEventListener('change', (e) => {
     say(null);
     return;
   }
+  // the ID shows as it is written once the author leaves the field (`Join now` → join-now)
+  if (e.target.id === ID_FIELD.id) {
+    e.target.value = toClassName(e.target.value);
+    updateSummaries();
+  }
   // radios and checkboxes report on change too; text fields wait for their pause
   if (e.target.type === 'text') return;
   showWhen(); // a style can bring its own rows (`when`)
@@ -1269,7 +1508,12 @@ $('.bs-trial-remove').addEventListener('click', removeTrial);
 async function init() {
   say('loading');
   const sdk = await connect();
-  if (!sdk) { say('standalone'); return; }
+  if (!sdk) {
+    say('standalone');
+    state.listed = true;
+    notifyChange();
+    return;
+  }
 
   const {
     context, actions, capabilities, token,
@@ -1281,7 +1525,12 @@ async function init() {
   state.settings = config.settings;
   applyLayout(config.tabs);
   await loadSheet(config.site.data);
-  if (!state.blocks.length) { say('missing'); return; }
+  state.listed = true;
+  if (!state.blocks.length) {
+    say('missing');
+    notifyChange();
+    return;
+  }
   blockSelect.append(
     new Option(form.dataset.choose, ''),
     ...state.blocks.map((b) => new Option(b.label, b.name)),

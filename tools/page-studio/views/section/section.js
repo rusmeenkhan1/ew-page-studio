@@ -49,15 +49,19 @@ import {
 } from '../../shared/colour.js';
 import {
   NO_STALE, connect, canEditLive, trackCursor, readSheet, savedSource as readSaved, watchSaved,
-  liveWaiter, onLiveDocument, onSelection, registerView, notifyChange, loadConfig, configCards,
-  configHelp,
+  liveWaiter, onLiveDocument, onSelection, registerView, notifyChange, registerCommand, loadConfig,
+  configCards, configHelp,
 } from '../../shared/da.js';
 import {
   byKey, parseValues, parseDescriptions, parseWhen,
 } from '../../shared/sheet.js';
 import { buildLibrary, SECTION } from '../../shared/library.js';
-import { metadataCount, settingsTable } from '../../shared/dom.js';
-import { messenger, settingsCard, swatchButton } from '../../shared/ui.js';
+import {
+  metadataCount, settingsTable, toClassName, usedIds, otherIdUse,
+} from '../../shared/dom.js';
+import {
+  messenger, settingsCard, swatchButton, showIdNote,
+} from '../../shared/ui.js';
 import { pauseTimer, replaceAtCursor as replaceNode } from '../../shared/write.js';
 import {
   readDocument, readPageMetadata, locateSelection, sameRows, cursorBlock, sectionSettings,
@@ -66,12 +70,16 @@ import {
 import messages from './section.messages.js';
 import { applyMessages, applySiteMessages } from '../../shared/messages.js';
 
-// the view's words (its messages module), on the page before anything reads them
-applyMessages(messages);
 
+// the sheet's own dropdown headings, by setting key (its `section layout` properties, usta-com D-154)
+let sheetGroups = {};
 const WATCH_MS = 700; // how often the panel looks at what is highlighted in the page
 
-const $ = (selector) => document.querySelector(selector);
+// the panel's own part of the page: its page, or its part of Page Studio's one page (usta-com D-141)
+const root = document.querySelector('[data-panel="section"]') || document;
+// the view's words (its messages module), in its part before anything reads them
+applyMessages(messages, root, 'section');
+const $ = (selector) => root.querySelector(selector);
 const status = $('.ss-plugin-status');
 const message = $('.ss-plugin-message');
 const form = $('.ss-plugin-form');
@@ -103,6 +111,7 @@ const state = {
   again: false, // a pick came in while writing
   liveHtml: '',
   addCount: 0, // settings added (Add settings, Apply): Page Studio goes home after each
+  listed: false, // the fields are drawn (or can't be): Page Studio lists their cards
 };
 const liveFeed = liveWaiter(); // waits for the next live document
 // a pick reaches the page after a pause (shared/write.js)
@@ -181,7 +190,8 @@ function parseFields(rows, help = {}) {
       const type = row.type.toLowerCase();
       const allHex = choices.length && choices.every((c) => HEX_COLOR.test(c.value));
       let kind = 'text';
-      if (['colour', 'color'].includes(type) || allHex) kind = 'colour';
+      if (key === 'id') kind = 'id'; // usta-com D-132: written as a class name, checked against the page
+      else if (['colour', 'color'].includes(type) || allHex) kind = 'colour';
       else if (choices.length) kind = type === 'multi' ? 'multi' : 'select';
       const notOffered = (hidden[key] || []).map((v) => v.toLowerCase());
       const offered = choices.filter((c) => !notOffered.includes(c.value.toLowerCase()));
@@ -192,7 +202,7 @@ function parseFields(rows, help = {}) {
         // a colour's sheet values become its named swatches
         choices: kind === 'colour' ? choices : offered,
         allChoices: choices, // hidden ones too, to name them when an edited table has them
-        groups: groups[key] || [],
+        groups: sheetGroups[key] || groups[key] || [],
         more: more.includes(key),
         id: toId(row.key),
         descriptions: { ...defaults[key], ...parseDescriptions(row.description || '') },
@@ -209,7 +219,17 @@ async function loadFields(context, actions) {
   layoutCards = configCards(tabs, 'section');
   const json = await readSheet(actions, context, settings['library-sheet'], NO_STALE);
   try {
-    return parseFields(buildLibrary(json, site.data).rowsFor(SECTION), configHelp(tabs, 'section'));
+    const rows = buildLibrary(json, site.data).rowsFor(SECTION);
+    // the Layout menu's headings from the sheet's `section layout` properties, if any (else the
+    // layout JSON)
+    sheetGroups = Object.fromEntries(rows.filter((row) => row.groups?.length)
+      .map((row) => [String(row.key).toLowerCase(), row.groups]));
+    // every section has the ID field (usta-com D-132): the sheet's `id` row, else the panel's own
+    const hasId = rows.some((row) => String(row.key || '').toLowerCase() === 'id');
+    const label = readJson('ss-plugin-layout').id?.label || 'ID';
+    return parseFields(hasId ? rows : [...rows, {
+      key: 'id', label, blocks: SECTION, type: '', values: '', description: '', when: '',
+    }], configHelp(tabs, 'section'));
   } catch {
     return [];
   }
@@ -512,6 +532,19 @@ function renderField(field) {
     wrap.append(help);
   }
   wrap.append(control);
+  if (field.kind === 'id') {
+    // usta-com D-132: how to link to the section, or that the page already uses the ID (updateIdNote())
+    const texts = readJson('ss-plugin-layout').id || {};
+    control.placeholder = texts.placeholder || '';
+    const note = document.createElement('p');
+    note.className = 'ss-plugin-id-note';
+    note.setAttribute('role', 'status');
+    note.hidden = true;
+    // how to link, or where the ID is used (usta-com D-146)
+    ['link', 'taken', 'whereSection', 'whereBlock', 'whereButton', 'whereBlockButton']
+      .forEach((key) => { note.dataset[key] = texts[key] || ''; });
+    wrap.append(note);
+  }
   return wrap;
 }
 
@@ -582,6 +615,11 @@ function fieldSummary(wrap) {
   if (select) return select.value ? select.selectedOptions[0].textContent : '';
   const dropdown = wrap.querySelector('.ss-plugin-toggle-text');
   if (dropdown) return dropdown.textContent === form.dataset.choose ? '' : dropdown.textContent;
+  // the ID as it is written (usta-com D-132): #join-now
+  if (wrap.querySelector('.ss-plugin-id-note')) {
+    const id = toClassName(wrap.querySelector('input').value);
+    return id ? `#${id}` : '';
+  }
   return wrap.querySelector('input[type="text"]')?.value.trim() || '';
 }
 
@@ -600,6 +638,16 @@ function updateSummaries() {
   });
 }
 
+/** The section's own ID now (in its settings table), as a class name. */
+const ownId = () => toClassName((state.editing?.rows || [])
+  .find(([key]) => key.toLowerCase() === 'id')?.[1] || '');
+
+/** Where the edited section is, for the ID check (once a write showed which one it is). */
+const ownPlace = () => {
+  const sections = state.editing?.sections || [];
+  return { kind: 'section', section: sections.length === 1 ? sections[0] : undefined };
+};
+
 /** @returns {[string, string][]} the picked [key, value] rows, in sheet order */
 function readRows() {
   const data = new FormData(form);
@@ -610,9 +658,17 @@ function readRows() {
     const values = shown(field) ? data.getAll(field.key).map((v) => String(v).trim())
       .filter((v) => v && allows(field, v)) : [];
     let value;
-    // a colour that isn't a hex code yet is left out (its note says why)
-    if (field.kind === 'colour') value = HEX_COLOR.test(values[0] || '') ? values[0].toLowerCase() : '';
-    else value = [...values, ...(extras.values[key] || [])].join(', ');
+    if (field.kind === 'id') {
+      // an ID the page already uses elsewhere isn't written (usta-com D-146): the section keeps its own
+      // (an empty field takes the ID off)
+      const id = toClassName(values[0] || '');
+      value = id && otherIdUse(id, usedIds(state.liveHtml), ownId(), ownPlace()) ? ownId() : id;
+    } else if (field.kind === 'colour') {
+      // a colour that isn't a hex code yet is left out (its note says why)
+      value = HEX_COLOR.test(values[0] || '') ? values[0].toLowerCase() : '';
+    } else {
+      value = [...values, ...(extras.values[key] || [])].join(', ');
+    }
     // an edited table's value the panel can't show stays while the field is left empty
     return [field.key, value || extras.fallback[key] || ''];
   }), ...extras.rows].filter(([, value]) => value);
@@ -651,8 +707,26 @@ function updateKept() {
   note.textContent = kept.length ? `${note.dataset.label} ${kept.join(' · ')}` : '';
 }
 
+/** The typed ID is used elsewhere in the page (usta-com D-146): it isn't written. */
+function idTaken() {
+  const field = state.fields.find((f) => f.kind === 'id');
+  const input = field && form.querySelector(`#${field.id}`);
+  return Boolean(input
+    && otherIdUse(toClassName(input.value), usedIds(state.liveHtml), ownId(), ownPlace()));
+}
+
+/** The ID field's line (usta-com D-132): how to link to the section, or that the page uses the ID. */
+function updateIdNote() {
+  const field = state.fields.find((f) => f.kind === 'id');
+  const input = field && form.querySelector(`#${field.id}`);
+  const note = input?.parentElement.querySelector('.ss-plugin-id-note');
+  if (!note) return;
+  showIdNote(note, toClassName(input.value), usedIds(state.liveHtml), ownId(), ownPlace());
+}
+
 /** Brings the dropdown labels, the "kept" note and the card summaries in step with the form. */
 function refreshViews() {
+  updateIdNote();
   showWhen();
   updateKept();
   updateDropdowns();
@@ -701,6 +775,8 @@ function fillForm(rows) {
       else extras.fallback[key] = value;
     } else if (field.kind === 'colour' && !HEX_COLOR.test(value)) {
       extras.fallback[key] = value; // e.g. a named option such as section-blue-bg
+    } else if (field.kind === 'id') {
+      inputs[0].value = toClassName(value); // as the site sets it (usta-com D-132)
     } else {
       inputs[0].value = value;
     }
@@ -768,7 +844,7 @@ function showMode() {
   resetButton.hidden = trial; // a trial ends with Add settings or Cancel
   form.setAttribute('aria-busy', String(Boolean(state.busy)));
   // a trial is still adding: its steps end with Add settings or Cancel
-  document.querySelectorAll('.ss-plugin-steps li')
+  root.querySelectorAll('.ss-plugin-steps li')
     .forEach((el) => { el.textContent = el.dataset[editing && !trial ? 'update' : 'insert']; });
   foundBox.hidden = !found?.unsure;
   refreshViews();
@@ -791,6 +867,9 @@ registerView('section', () => {
     addCount: state.addCount,
   };
 });
+// Page Studio: a section's settings in words, for a button in that section's text (usta-com D-164)
+registerCommand('section:settings', ({ section } = {}) => (Number.isInteger(section) && state.live
+  ? settingsText(sectionSettings(state.live, section)) : null));
 
 /** @returns {Promise<{where: string, rows?: [string, string][]}>} where the page selection is */
 /** Where a selection (getSelection() HTML, null when nothing) lies in the page. */
@@ -1196,9 +1275,17 @@ form.addEventListener('input', (e) => {
   // an old result no longer applies once the author changes something
   if (message.dataset.tone !== 'error') say(null);
   // a colour code waits until it is one (its note says why)
+  // an ID the page already uses elsewhere: nothing to write (usta-com D-146; its note says where)
+  if (e.target.id === state.fields.find((f) => f.kind === 'id')?.id && idTaken()) return;
   if (!invalidColour()) scheduleWrite(e.target.type === 'text');
 });
-form.addEventListener('change', refreshViews);
+form.addEventListener('change', (e) => {
+  // the ID shows as it is written once the author leaves the field (`Join now` → join-now)
+  if (e.target.id && e.target.id === state.fields.find((f) => f.kind === 'id')?.id) {
+    e.target.value = toClassName(e.target.value);
+  }
+  refreshViews();
+});
 // Escape closes an open dropdown (focus back on its button) and hides the tooltips until
 // another key is pressed or the pointer moves to another option; a click outside closes it
 let quietOption = null;
@@ -1255,13 +1342,23 @@ removeButton.addEventListener('click', () => removeTable('takenOut'));
 async function init() {
   say('loading');
   const sdk = await connect();
-  if (!sdk) { say('standalone'); return; }
+  if (!sdk) {
+    say('standalone');
+    state.listed = true; // outside DA: nothing to list
+    notifyChange();
+    return;
+  }
 
   const { context, actions, capabilities } = sdk;
   state.actions = trackCursor(actions, (index) => { state.blockIndex = index; });
   state.context = context;
   state.fields = await loadFields(context, actions);
-  if (!state.fields.length) { say('missing'); return; }
+  state.listed = true;
+  if (!state.fields.length) {
+    say('missing');
+    notifyChange();
+    return;
+  }
 
   fieldsEl.append(...renderSections(state.fields.filter((f) => !f.more)));
   const more = state.fields.filter((f) => f.more);

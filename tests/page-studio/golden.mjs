@@ -16,7 +16,13 @@
  * dependent, so they are not recorded in order (daFetch URLs are kept as a sorted set).
  *
  * AXE=1 also runs axe-core after each case's last step, with the rules of tests/a11y (WCAG 2.0–2.2
- * A + AA), and fails on critical or serious violations. Its result is not part of the baseline.
+ * A + AA, its exclusions and exceptions), and fails on critical or serious violations. Its result
+ * is not part of the recorded baseline.
+ *
+ * SHOTS=<dir> also saves a screenshot after each step, at the DA panel's size (400 × 900; SHOTS_WIDTH,
+ * SHOTS_HEIGHT another size), to
+ * look at a layout change; screenshots are not compared, and the smaller window changes some
+ * captures, so --compare without it.
  */
 /* eslint-disable no-console -- a command-line report */
 import { chromium } from '@playwright/test';
@@ -37,7 +43,10 @@ const LIVE = { liveDocument: 1, sendHTMLReplace: 1 };
 const WAIT = 15000;
 
 const FILES = {
-  [`${SOURCE}/.da/library/blocks.json`]: fixture('library-blocks.json'),
+  // BLOCKS_SHEET=properties: the same sheet converted (from usta-com D-155, by
+  // tools/page-studio/cli/convert.mjs): block settings on its data rows, a properties tab, the
+  // packed options kept; the panels must show and write the same
+  [`${SOURCE}/.da/library/blocks.json`]: fixture(process.env.BLOCKS_SHEET === 'properties' ? 'library-blocks-properties.json' : 'library-blocks.json'),
   [`${SOURCE}/.da/library/buttons.json`]: fixture('buttons.json'),
   [`${SOURCE}/.da/library/blocks/cards.html`]: fixture('cards.html'),
   [`${SOURCE}/.da/library/blocks/hero.html`]: fixture('hero.html'),
@@ -63,7 +72,7 @@ const actions = {
     // as in DA, a write collapses the highlight
     if (cfg.clearSelection) cfg.selection = '';
     const reply = cfg.replies.length ? cfg.replies.shift() : { ok: true };
-    // DA's ways of answering (robustness, D-130): no answer at all; the live document before the
+    // DA's ways of answering (robustness, usta-com D-130): no answer at all; the live document before the
     // answer; a late answer; the live document broadcast after it
     const { hang, liveFirst, delay = 0, broadcast, ...answer } = reply;
     if (hang) return new Promise(() => {});
@@ -96,6 +105,29 @@ const CARDS = '<main><div><p>Intro</p></div><div><div class="cards news" data-bl
 // the same block in a section with settings (a blue band, centred)
 const CARDS_IN_BAND = '<main><div><p>Intro</p></div><div class="center" data-background="#e2f7ff"><div class="cards news" data-block-index="0"><div><div><p>March 25, 2026</p><h3>News</h3><p><strong><em><a href="/join">Join now</a></em></strong></p></div></div></div></div></main>';
 // an accent button (bold + italic) with colours, opening in a new tab
+// a buttons sheet whose designs say their look: the Style card's sizes, fills and corners (usta-com D-166)
+const LOOK_BUTTONS = JSON.stringify({
+  styles: {
+    data: [
+      {
+        style: 'primary', label: 'Primary', marks: 'strong', classes: 'button primary', size: 'standard', fill: 'solid', corners: '',
+      },
+      {
+        style: 'secondary', label: 'Secondary', marks: 'em', classes: 'button secondary', size: 'standard', fill: 'outline', corners: '',
+      },
+      {
+        style: 'accent', label: 'Accent', marks: 'strong+em', classes: 'button accent', size: 'large', fill: 'solid', corners: 'pill',
+      },
+      {
+        style: 'link', label: 'Text link', marks: '', classes: '', icons: 'no',
+      },
+    ],
+  },
+  presets: { data: [{ name: 'Primary button', style: 'primary', label: 'Learn more' }] },
+  ':names': ['styles', 'presets'],
+  ':type': 'multi-sheet',
+});
+
 const BUTTON = '<p><strong><em><a href="/give#_blank">Give</a></em></strong> [color=&#34;#e87722&#34;, text-color=&#34;#ffffff&#34;]</p>';
 
 /** @returns {Promise<string[]>} the critical / serious axe violations on the page */
@@ -154,7 +186,7 @@ function capture(page) {
 
 /** Waits until Page Studio shows `view`. */
 const shows = (page, view) => page.waitForFunction((v) => (document.querySelector('.sb-home').hidden
-  ? document.querySelector('.sb-view:not([hidden])')?.dataset.view : 'home') === v, view, { timeout: WAIT });
+  ? document.querySelector('.sb-views').dataset.shown : 'home') === v, view, { timeout: WAIT });
 
 /**
  * Waits until Page Studio's three panels have loaded (their forms out, the designs drawn): a
@@ -168,8 +200,26 @@ async function framesReady(page) {
   await frame('button').locator('.btn-plugin-card').first().waitFor({ state: 'attached', timeout: WAIT });
 }
 
-/** A panel frame of Page Studio, to click and type in. */
-const frameOf = (page, view) => page.frameLocator(`iframe.sb-view[data-view="${view}"]`);
+/** Waits until Page Studio's + Add menu has the blocks and the Button view its designs (usta-com D-145). */
+async function homeListed(page) {
+  await page.waitForFunction(() => document.querySelector('#sb-add-menu .sb-menu-item[data-view="block"]')
+    && document.querySelectorAll('.sb-view[data-view="button"] .btn-plugin-design-choice').length, null, { timeout: WAIT });
+}
+
+/**
+ * Adds from Page Studio's + Add menu (usta-com D-145): opens it from the header, then picks a block
+ * (`value`), the Button or Section settings.
+ */
+async function addFromHome(page, view, value) {
+  await page.click('.sb-rail .sb-add-open');
+  // usta-com D-161: the blocks are folded when the menu opens; their title opens them
+  if (view === 'block') await page.click('#sb-add-menu .sb-menu-fold[aria-expanded="false"]');
+  const item = view === 'block' ? `[data-value="${value}"]` : '';
+  await page.click(`#sb-add-menu .sb-menu-item[data-view="${view}"]${item}`);
+}
+
+/** A panel of Page Studio, to click and type in (a part of its page, no frames). */
+const frameOf = (page, view) => page.locator(`.sb-view[data-view="${view}"]`);
 
 /** Each scenario: the panel, the mock's settings, and the steps (each followed by a capture). */
 const SCENARIOS = [
@@ -238,6 +288,38 @@ const SCENARIOS = [
     ],
   },
   {
+    // usta-com D-132: the ID field, written as an `id` row; the page's other uses of it are flagged
+    name: 'section-id',
+    panel: 'views/section/section.html',
+    mock: {
+      capabilities: LIVE,
+      selection: '<table><tr><td>style</td><td>center</td></tr></table>',
+      live: { html: page2('<div class="center"><p>Hello</p></div><div data-id="join-now"><p>Two</p></div>'), selection: { blockIndex: null } },
+      replies: [{
+        ok: true,
+        html: page2('<div class="center" data-id="our-story"><p>Hello</p></div><div data-id="join-now"><p>Two</p></div>'),
+        selection: { blockIndex: null },
+      }],
+    },
+    steps: [
+      ['opened', (p) => p.waitForSelector('.ss-plugin-mode[data-mode="edit"]', { timeout: WAIT })],
+      ['taken', async (p) => {
+        await p.fill('#ss-id', 'Join Now');
+        await p.waitForSelector('.ss-plugin-id-note[data-tone="warning"]', { timeout: WAIT });
+        // usta-com D-146: a taken ID is never written, and the warning says where it is used
+        await p.waitForTimeout(1500);
+        await p.waitForFunction((where) => !window.mockCalls.some((c) => c[0] === 'sendHTML')
+          && document.querySelector('.ss-plugin-id-note').textContent.includes(where), 'Section 2', { timeout: WAIT });
+      }],
+      ['written', async (p) => {
+        await p.fill('#ss-id', 'Our story');
+        await p.locator('#ss-id').blur();
+        await sent(p, 1);
+        await p.waitForSelector('.ss-plugin-id-note[data-tone="info"]', { timeout: WAIT });
+      }],
+    ],
+  },
+  {
     name: 'section-in-block',
     panel: 'views/section/section.html',
     mock: {
@@ -289,6 +371,43 @@ const SCENARIOS = [
     ],
   },
   {
+    // usta-com D-132: a block's ID is its `id-<name>` option; a button of the page using it is flagged
+    name: 'block-id',
+    panel: 'views/block/block.html',
+    mock: {
+      capabilities: LIVE,
+      live: { html: page2('<div><div class="cards news" data-block-index="0"><div><div><p>Card one</p></div></div></div><p><strong><em><a href="/join"><sub>Join</sub></a></em></strong> [id=&#34;join-now&#34;]</p></div>'), selection: { blockIndex: 0 } },
+      replies: [{
+        ok: true,
+        html: page2('<div><div class="cards news id-our-news" data-block-index="0"><div><div><p>Card one</p></div></div></div><p><strong><em><a href="/join"><sub>Join</sub></a></em></strong> [id=&#34;join-now&#34;]</p></div>'),
+        selection: { blockIndex: 0 },
+      }],
+    },
+    steps: [
+      ['editing', (p) => p.waitForSelector('.bs-mode[data-mode="edit"]', { timeout: WAIT })],
+      ['taken', async (p) => {
+        await p.fill('#bs-id', 'join now');
+        await p.waitForSelector('.ss-plugin-id-note[data-tone="warning"]', { timeout: WAIT });
+        // usta-com D-146: a taken ID is never written, and the warning says where it is used
+        await p.waitForTimeout(1500);
+        await p.waitForFunction((where) => !window.mockCalls.some((c) => c[0] === 'sendHTML')
+          && document.querySelector('.ss-plugin-id-note').textContent.includes(where), 'the button “Join” in Section 1', { timeout: WAIT });
+      }],
+      ['written', async (p) => {
+        await p.fill('#bs-id', 'Our News');
+        await p.locator('#bs-id').blur();
+        await sent(p, 1);
+        await p.waitForSelector('.ss-plugin-id-note[data-tone="info"]', { timeout: WAIT });
+      }],
+      ['cleared', async (p) => {
+        // usta-com D-146: an empty field takes the block's ID off (it doesn't keep the old one)
+        await p.fill('#bs-id', '');
+        await p.locator('#bs-id').blur();
+        await sent(p, 2);
+      }],
+    ],
+  },
+  {
     name: 'block-live-trial',
     panel: 'views/block/block.html',
     mock: {
@@ -332,6 +451,7 @@ const SCENARIOS = [
     panel: 'views/button/button.html',
     mock: { selection: '' },
     steps: [
+      // the fixture's three presets (buttons.json)
       ['gallery', (p) => p.waitForFunction(() => document.querySelectorAll('.btn-plugin-card').length === 3, null, { timeout: WAIT })],
       ['editor', async (p) => {
         await p.click('.btn-plugin-pick >> nth=1');
@@ -342,6 +462,120 @@ const SCENARIOS = [
       ['inserted', async (p) => {
         await p.click('.btn-plugin-submit');
         await sent(p, 1);
+      }],
+    ],
+  },
+  {
+    // usta-com D-148, D-149: a button in a Hero is the block's own style (a plain link): it opens as that design, and
+    // stays open through several changes though DA keeps the highlight on the old text
+    name: 'buttons-in-hero',
+    panel: 'views/button/button.html',
+    mock: {
+      capabilities: LIVE,
+      selection: '<table><tr><td><p><a href="/learn">Learn more</a></p></td></tr></table>',
+      live: { html: page2('<div><div class="hero banner" data-block-index="0"><div><div><h1>Hi</h1><p><a href="/learn">Learn more</a></p></div></div></div></div>'), selection: { blockIndex: 0 } },
+      replies: [{
+        ok: true,
+        html: page2('<div><div class="hero banner" data-block-index="0"><div><div><h1>Hi</h1><p><a href="/learn">Join today</a></p></div></div></div></div>'),
+        selection: { blockIndex: 0 },
+      }, {
+        ok: true,
+        html: page2('<div><div class="hero banner" data-block-index="0"><div><div><h1>Hi</h1><p><strong><em><a href="/learn"><sub>Join today</sub></a></em></strong></p></div></div></div></div>'),
+        selection: { blockIndex: 0 },
+      }],
+    },
+    steps: [
+      ['opened', async (p) => {
+        await p.waitForSelector('.btn-plugin-editor .btn-plugin-mode[data-mode="edit"]', { state: 'attached', timeout: WAIT });
+        await p.waitForFunction(() => document.querySelector('.btn-plugin-design-choice[aria-pressed="true"]')?.dataset.name === "Hero's own style", null, { timeout: WAIT });
+      }],
+      ['relabeled', async (p) => {
+        await p.fill('input[name="label"]', 'Join today');
+        await sent(p, 1);
+        // the highlight still says "Learn more": the button stays open
+        await p.waitForTimeout(1600);
+        await p.waitForSelector('.btn-plugin-editor.is-open .btn-plugin-mode[data-mode="edit"]', { state: 'attached', timeout: WAIT });
+      }],
+      ['redesigned', async (p) => {
+        await p.click('.btn-plugin-design-choice[data-name="Primary button"]');
+        await sent(p, 2);
+        await p.waitForSelector('.btn-plugin-editor.is-open .btn-plugin-mode[data-mode="edit"]', { state: 'attached', timeout: WAIT });
+      }],
+    ],
+  },
+  {
+    // usta-com D-150: the fill, over the design's own, written as fill="…": the orange preset as an outline
+    name: 'buttons-fill',
+    panel: 'views/button/button.html',
+    mock: { selection: '' },
+    steps: [
+      ['gallery', (p) => p.waitForFunction(() => document.querySelectorAll('.btn-plugin-card').length === 3, null, { timeout: WAIT })],
+      ['editor', async (p) => {
+        await p.click('.btn-plugin-pick >> nth=1');
+        await p.fill('input[name="label"]', 'Learn');
+        await p.fill('input[name="url"]', '/learn');
+        await p.click('input[name="fill"][value="outline"]');
+        await p.waitForFunction(() => {
+          const cs = getComputedStyle(document.querySelector('.btn-plugin-preview a'));
+          return cs.backgroundColor === 'rgba(0, 0, 0, 0)' && cs.borderTopColor === 'rgb(232, 119, 34)';
+        }, null, { timeout: WAIT });
+      }],
+      ['inserted', async (p) => {
+        await p.click('.btn-plugin-submit');
+        await sent(p, 1);
+      }],
+    ],
+  },
+  {
+    // usta-com D-147: the corners, over the design's own, written as radius="…"
+    name: 'buttons-radius',
+    panel: 'views/button/button.html',
+    mock: { selection: '' },
+    steps: [
+      ['gallery', (p) => p.waitForFunction(() => document.querySelectorAll('.btn-plugin-card').length === 3, null, { timeout: WAIT })],
+      ['editor', async (p) => {
+        await p.click('.btn-plugin-pick >> nth=0');
+        await p.fill('input[name="label"]', 'Join');
+        await p.fill('input[name="url"]', '/join');
+        await p.click('input[name="radius"][value="pill"]');
+        await p.waitForFunction(() => getComputedStyle(document.querySelector('.btn-plugin-preview a')).borderTopLeftRadius === '9999px', null, { timeout: WAIT });
+      }],
+      ['inserted', async (p) => {
+        await p.click('.btn-plugin-submit');
+        await sent(p, 1);
+      }],
+    ],
+  },
+  {
+    // usta-com D-132: a button's ID is its `id` option; a block of the page using it is flagged
+    name: 'buttons-id',
+    panel: 'views/button/button.html',
+    mock: {
+      capabilities: LIVE,
+      clearSelection: true,
+      selection: '<p><strong><em><a href="/give#_blank"><sub>Gi</sub></a></em></strong></p>',
+      live: { html: page2(`<div><div class="quote id-give" data-block-index="0"><div><div><p>Q</p></div></div></div>${BUTTON}</div>`), selection: { blockIndex: null } },
+      replies: [{
+        ok: true,
+        html: page2('<div><div class="quote id-give" data-block-index="0"><div><div><p>Q</p></div></div></div><p><strong><em><a href="/give#_blank"><sub>Give</sub></a></em></strong> [color=&#34;#e87722&#34;, text-color=&#34;#ffffff&#34;, id=&#34;give-today&#34;]</p></div>'),
+        selection: { blockIndex: null },
+      }],
+    },
+    steps: [
+      ['opened', (p) => p.waitForSelector('.btn-plugin-editor .btn-plugin-mode[data-mode="edit"]', { timeout: WAIT })],
+      ['taken', async (p) => {
+        await p.fill('#btn-plugin-id', 'Give');
+        await p.waitForSelector('.ss-plugin-id-note[data-tone="warning"]', { timeout: WAIT });
+        // usta-com D-146: a taken ID is never written, and the warning says where it is used
+        await p.waitForTimeout(1500);
+        await p.waitForFunction((where) => !window.mockCalls.some((c) => c[0] === 'sendHTML')
+          && document.querySelector('.ss-plugin-id-note').textContent.includes(where), 'the Quote block in Section 1', { timeout: WAIT });
+      }],
+      ['written', async (p) => {
+        await p.fill('#btn-plugin-id', 'give today');
+        await p.locator('#btn-plugin-id').blur();
+        await sent(p, 1);
+        await p.waitForSelector('.ss-plugin-id-note[data-tone="info"]', { timeout: WAIT });
       }],
     ],
   },
@@ -440,7 +674,12 @@ const SCENARIOS = [
     panel: 'page-studio.html',
     mock: { standalone: true },
     steps: [
-      ['home', (p) => p.waitForFunction(() => document.querySelector('.sb-home .ss-plugin-status')?.textContent.trim(), null, { timeout: WAIT })],
+      ['home', async (p) => {
+        await p.waitForFunction(() => document.querySelector('.sb-home .ss-plugin-status')?.textContent.trim(), null, { timeout: WAIT });
+        // usta-com D-141: the three panels are put in the page (a capture before that would vary)
+        await p.waitForFunction(() => document.querySelectorAll('.sb-view [data-panel]').length === 3, null, { timeout: WAIT });
+        await p.waitForTimeout(400);
+      }],
     ],
   },
   {
@@ -479,24 +718,42 @@ const SCENARIOS = [
         await framesReady(p);
         await shows(p, 'home');
         await frameOf(p, 'block').locator('#bs-form:not([hidden])').waitFor({ state: 'attached', timeout: WAIT });
-      }],
-      ['picked', async (p) => {
-        await p.click('.sb-choice[data-view="block"]');
-        await shows(p, 'block');
+        await homeListed(p);
       }],
       ['placed', async (p) => {
-        await frameOf(p, 'block').locator('#bs-block').selectOption('hero');
-        await frameOf(p, 'block').locator('.bs-mode[data-mode="trial"]').waitFor({ timeout: WAIT });
+        // the block chosen in the Add card's list, then Add, places it (usta-com D-143)
+        await addFromHome(p, 'block', 'hero');
+        await frameOf(p, 'block').locator('.bs-mode[data-mode="trial"]').waitFor({ state: 'attached', timeout: WAIT });
         await shows(p, 'block');
       }],
       ['cancelled', async (p) => {
+        // usta-com D-138: a cancelled block goes back to the list, with the Block view's message
         await frameOf(p, 'block').locator('.bs-trial-remove').click();
         await sent(p, 2);
-        await shows(p, 'block');
-      }],
-      ['back', async (p) => {
-        await p.click('.sb-back');
         await shows(p, 'home');
+        await p.waitForFunction(() => document.querySelector('.sb-home-message').textContent, null, { timeout: WAIT });
+      }],
+    ],
+  },
+  {
+    // usta-com D-138: a block DA won't place (the cursor not on an empty line) goes back to the list with the reason
+    name: 'shell-add-not-placed',
+    panel: 'page-studio.html',
+    mock: {
+      capabilities: LIVE,
+      live: { html: page2('<div><p>Hello</p><p>Text</p></div>'), selection: { blockIndex: null } },
+      replies: [{ ok: false, error: 'FAILED' }], // DA refuses: "Couldn't place the block here…"
+    },
+    steps: [
+      ['home', async (p) => {
+        await framesReady(p);
+        await homeListed(p);
+      }],
+      ['refused', async (p) => {
+        await addFromHome(p, 'block', 'hero');
+        await sent(p, 1);
+        await shows(p, 'home');
+        await p.waitForSelector('.sb-home-message[data-tone="error"]', { timeout: WAIT });
       }],
     ],
   },
@@ -641,9 +898,11 @@ const SCENARIOS = [
         await shows(p, 'home');
       }],
       ['editor', async (p) => {
-        await p.click('.sb-choice[data-view="button"]');
+        await homeListed(p);
+        // Add opens a new button in the Button view, in the first design (usta-com D-143)
+        await addFromHome(p, 'button');
         await shows(p, 'button');
-        await frameOf(p, 'button').locator('.btn-plugin-pick').first().click();
+        await frameOf(p, 'button').locator('.btn-plugin-editor.is-open input[name="label"]').waitFor({ timeout: WAIT });
         await frameOf(p, 'button').locator('input[name="label"]').fill('Give now');
         await frameOf(p, 'button').locator('input[name="url"]').fill('/donate');
       }],
@@ -674,15 +933,264 @@ const SCENARIOS = [
         await shows(p, 'home');
       }],
       ['placed', async (p) => {
-        await p.click('.sb-choice[data-view="block"]');
-        await frameOf(p, 'block').locator('#bs-block').selectOption('hero');
-        await frameOf(p, 'block').locator('.bs-mode[data-mode="trial"]').waitFor({ timeout: WAIT });
+        await homeListed(p);
+        await addFromHome(p, 'block', 'hero');
+        await frameOf(p, 'block').locator('.bs-mode[data-mode="trial"]').waitFor({ state: 'attached', timeout: WAIT });
         await shows(p, 'block');
       }],
       ['kept', async (p) => {
         await frameOf(p, 'block').locator('.bs-trial-keep').click();
         await shows(p, 'home');
         await p.waitForTimeout(600);
+      }],
+    ],
+  },
+  {
+    // usta-com D-162: DA leaves the cursor after the placed block (its answer and live message say the
+    // cursor is in no block): the block is still the one being added, its options shown
+    name: 'shell-add-block-cursor-after',
+    panel: 'page-studio.html',
+    mock: {
+      capabilities: LIVE,
+      live: { html: page2('<div><p>Hello</p><p></p></div>'), selection: { blockIndex: null } },
+      replies: [{
+        ok: true, liveFirst: true, html: page2('<div><p>Hello</p><div class="hero banner" data-block-index="0"><div><div><h1>Hero heading</h1><p>Hero text</p></div></div></div><p></p></div>'), selection: { blockIndex: null },
+      }],
+    },
+    steps: [
+      ['placed', async (p) => {
+        await framesReady(p);
+        await homeListed(p);
+        await addFromHome(p, 'block', 'hero');
+        await frameOf(p, 'block').locator('.bs-mode[data-mode="trial"]').waitFor({ state: 'attached', timeout: WAIT });
+        await shows(p, 'block');
+        await frameOf(p, 'block').locator('.bs-trial-keep').waitFor({ state: 'visible', timeout: WAIT });
+      }],
+      ['still-open', async (p) => {
+        // DA's next message: the cursor still in no block — the options stay
+        await p.evaluate(
+          (html) => window.pushLive({ html, selection: { blockIndex: null } }),
+          page2('<div><p>Hello</p><div class="hero banner" data-block-index="0"><div><div><h1>Hero heading</h1><p>Hero text</p></div></div></div><p></p></div>'),
+        );
+        await p.waitForTimeout(500);
+        await shows(p, 'block');
+      }],
+      ['clicked-in', async (p) => {
+        // the author clicks the placed block: still the block being added (Add block / Cancel)
+        await p.evaluate(
+          (html) => window.pushLive({ html, selection: { blockIndex: 0 } }),
+          page2('<div><p>Hello</p><div class="hero banner" data-block-index="0"><div><div><h1>Hero heading</h1><p>Hero text</p></div></div></div><p></p></div>'),
+        );
+        await p.waitForTimeout(500);
+        await frameOf(p, 'block').locator('.bs-trial-keep').waitFor({ state: 'visible', timeout: WAIT });
+      }],
+    ],
+  },
+  {
+    // usta-com D-163: the placed block, DA's cursor after it: a pick waits (the note asks for a click in
+    // the block, nothing is written), goes in once the cursor is in it; then Back is Cancel
+    name: 'shell-add-block-held',
+    panel: 'page-studio.html',
+    mock: {
+      capabilities: LIVE,
+      live: { html: page2('<div><p>Hello</p><p></p></div>'), selection: { blockIndex: null } },
+      replies: [{
+        ok: true, liveFirst: true, html: page2('<div><p>Hello</p><div class="hero banner" data-block-index="0"><div><div><h1>Hero heading</h1><p>Hero text</p></div></div></div><p></p></div>'), selection: { blockIndex: null },
+      }, { ok: true }, {
+        // Cancel: DA's page without the block
+        ok: true, broadcast: true, html: page2('<div><p>Hello</p><p></p><p></p></div>'), selection: { blockIndex: null },
+      }],
+    },
+    steps: [
+      ['held', async (p) => {
+        await framesReady(p);
+        await homeListed(p);
+        await addFromHome(p, 'block', 'hero');
+        await frameOf(p, 'block').locator('.bs-trial-keep').waitFor({ state: 'visible', timeout: WAIT });
+        await frameOf(p, 'block').locator('input[value="split"]').check();
+        await p.waitForTimeout(900);
+        await p.waitForFunction(() => window.mockCalls.filter((c) => c[0] === 'sendHTML').length === 1, null, { timeout: WAIT });
+      }],
+      ['clicked-in', async (p) => {
+        await p.evaluate((html) => window.pushLive({ html, selection: { blockIndex: 0 } }), page2('<div><p>Hello</p><div class="hero banner" data-block-index="0"><div><div><h1>Hero heading</h1><p>Hero text</p></div></div></div><p></p></div>'));
+        await sent(p, 2);
+      }],
+      ['back', async (p) => {
+        await p.click('.sb-back');
+        await sent(p, 3);
+        await shows(p, 'home');
+      }],
+    ],
+  },
+  {
+    // usta-com D-163: the placed block, DA's cursor after it, then Undo takes it out: the trial ends
+    // (it doesn't latch on the next block)
+    name: 'shell-add-block-undo',
+    panel: 'page-studio.html',
+    mock: {
+      capabilities: LIVE,
+      live: { html: page2('<div><p>Hello</p><p></p><div class="cards" data-block-index="0"><div><div><p>Card</p></div></div></div></div>'), selection: { blockIndex: null } },
+      replies: [{
+        ok: true, liveFirst: true, html: page2('<div><p>Hello</p><div class="hero banner" data-block-index="0"><div><div><h1>Hero heading</h1><p>Hero text</p></div></div></div><div class="cards" data-block-index="1"><div><div><p>Card</p></div></div></div></div>'), selection: { blockIndex: null },
+      }],
+    },
+    steps: [
+      ['placed', async (p) => {
+        await framesReady(p);
+        await homeListed(p);
+        await addFromHome(p, 'block', 'hero');
+        await frameOf(p, 'block').locator('.bs-trial-keep').waitFor({ state: 'visible', timeout: WAIT });
+      }],
+      ['undone', async (p) => {
+        await p.evaluate((html) => window.pushLive({ html, selection: { blockIndex: null } }), page2('<div><p>Hello</p><p></p><div class="cards" data-block-index="0"><div><div><p>Card</p></div></div></div></div>'));
+        await shows(p, 'home');
+        await p.waitForTimeout(500);
+      }],
+    ],
+  },
+  {
+    // usta-com D-160: right after Add block the cursor is still in it and the home shows (usta-com D-118); a click
+    // on that block (DA: the same page, the cursor in it) opens it, without clicking elsewhere
+    name: 'shell-add-block-reopen',
+    panel: 'page-studio.html',
+    mock: {
+      capabilities: LIVE,
+      live: { html: page2('<div><p>Hello</p><p></p></div>'), selection: { blockIndex: null } },
+      replies: [{
+        ok: true, liveFirst: true, html: page2('<div><p>Hello</p><div class="hero banner" data-block-index="0"><div><div><h1>Hero heading</h1><p>Hero text</p></div></div></div></div>'), selection: { blockIndex: 0 },
+      }],
+    },
+    steps: [
+      ['kept', async (p) => {
+        await framesReady(p);
+        await homeListed(p);
+        await addFromHome(p, 'block', 'hero');
+        await frameOf(p, 'block').locator('.bs-mode[data-mode="trial"]').waitFor({ state: 'attached', timeout: WAIT });
+        await frameOf(p, 'block').locator('.bs-trial-keep').click();
+        await shows(p, 'home');
+      }],
+      ['clicked', async (p) => {
+        await p.waitForTimeout(1000);
+        await p.evaluate(
+          (html) => window.pushLive({ html, selection: { blockIndex: 0 } }),
+          page2('<div><p>Hello</p><div class="hero banner" data-block-index="0"><div><div><h1>Hero heading</h1><p>Hero text</p></div></div></div></div>'),
+        );
+        await shows(p, 'block');
+      }],
+    ],
+  },
+  {
+    // usta-com D-143: one Add for a button; its design is switched in the editor, the text and
+    // link kept. The site's designs say their look (size, fill, corners): the Style card shows
+    name: 'shell-add-design',
+    panel: 'page-studio.html',
+    mock: {
+      capabilities: LIVE,
+      live: { html: page2('<div><p>Hello</p><p></p></div>'), selection: { blockIndex: null } },
+      replies: [{ ok: true }],
+      files: { [`${SOURCE}/.da/library/buttons.json`]: LOOK_BUTTONS },
+    },
+    steps: [
+      ['home', async (p) => {
+        await framesReady(p);
+        await homeListed(p);
+      }],
+      ['menu', async (p) => {
+        // usta-com D-145: + Add opens the menu; its search keeps what matches
+        await p.click('.sb-rail .sb-add-open');
+        await p.fill('#sb-add-find', 'but');
+        await p.waitForSelector('#sb-add-menu .sb-menu-list[data-view="block"][hidden]', { state: 'attached', timeout: WAIT });
+      }],
+      ['editor', async (p) => {
+        await p.click('#sb-add-menu .sb-menu-item[data-view="button"]');
+        await shows(p, 'button');
+        await frameOf(p, 'button').locator('input[name="label"]').fill('Give now');
+        await frameOf(p, 'button').locator('input[name="url"]').fill('/donate');
+      }],
+      ['switched', async (p) => {
+        // usta-com D-166: no designs to pick inside Page Studio: Size Large (the Accent design
+        // behind it), Pill its own corners; the text and link stay
+        await frameOf(p, 'button').locator('label:has(input[name="look-size"][value="large"])').click();
+        await p.waitForFunction(() => document.querySelector('.sb-view[data-view="button"] input[name="radius"][value="pill"]')?.checked, null, { timeout: WAIT });
+      }],
+      ['inserted', async (p) => {
+        await frameOf(p, 'button').locator('.btn-plugin-submit').click();
+        await sent(p, 1);
+        await shows(p, 'home');
+      }],
+    ],
+  },
+  {
+    // usta-com D-161: + Add opens with the blocks folded (title, count, arrow); the title opens them; a
+    // search shows the matching blocks while folded; the menu opens folded again next time
+    name: 'shell-menu-fold',
+    panel: 'page-studio.html',
+    mock: {
+      capabilities: LIVE,
+      live: { html: page2('<div><p>Hello</p><p></p></div>'), selection: { blockIndex: null } },
+    },
+    steps: [
+      ['folded', async (p) => {
+        await framesReady(p);
+        await homeListed(p);
+        await p.click('.sb-rail .sb-add-open');
+        await p.locator('#sb-menu-block-list').waitFor({ state: 'hidden', timeout: WAIT });
+      }],
+      ['opened', async (p) => {
+        await p.click('#sb-add-menu .sb-menu-fold');
+        await p.locator('#sb-menu-block-list .sb-menu-item[data-value="hero"]').waitFor({ state: 'visible', timeout: WAIT });
+      }],
+      ['searched', async (p) => {
+        await p.click('#sb-add-menu .sb-menu-fold'); // folded again
+        await p.locator('#sb-menu-block-list').waitFor({ state: 'hidden', timeout: WAIT });
+        await p.fill('#sb-add-find', 'her');
+        await p.locator('#sb-menu-block-list .sb-menu-item[data-value="hero"]').waitFor({ state: 'visible', timeout: WAIT });
+      }],
+      ['reopened', async (p) => {
+        await p.keyboard.press('Escape');
+        await p.click('.sb-rail .sb-add-open');
+        await p.locator('#sb-menu-block-list').waitFor({ state: 'hidden', timeout: WAIT });
+      }],
+    ],
+  },
+  {
+    // usta-com D-164: a change typed in a page button's editor, then Escape at once: it is written
+    // (Escape is Done inside Page Studio, and Done sends what waits)
+    name: 'shell-button-escape-write',
+    panel: 'page-studio.html',
+    mock: {
+      capabilities: LIVE,
+      live: { html: page2('<div><p>Intro</p></div><div><div class="cards news" data-block-index="0"><div><div><p>March 25, 2026</p><h3>News</h3><p><strong><em><a href="/join"><u>Join now</u></a></em></strong></p></div></div></div></div>'), selection: { blockIndex: 0 } },
+    },
+    steps: [
+      ['typed', async (p) => {
+        await framesReady(p);
+        await p.locator('.sb-block-button').first().click();
+        await shows(p, 'button');
+        await p.waitForTimeout(300);
+        await p.fill('.sb-view[data-view="button"] input[name="label"]', 'Join today');
+        await p.keyboard.press('Escape');
+        await sent(p, 1);
+      }],
+    ],
+  },
+  {
+    // usta-com D-164: + Add's search: Enter takes the first item whose name matches ("section" →
+    // Section settings, not a block whose line says "sections")
+    name: 'shell-search-names',
+    panel: 'page-studio.html',
+    mock: {
+      capabilities: LIVE,
+      live: { html: page2('<div><p>Hello</p><p></p></div>'), selection: { blockIndex: null } },
+    },
+    steps: [
+      ['entered', async (p) => {
+        await framesReady(p);
+        await homeListed(p);
+        await p.click('.sb-rail .sb-add-open');
+        await p.fill('#sb-add-find', 'section');
+        await p.keyboard.press('Enter');
+        await shows(p, 'section');
       }],
     ],
   },
@@ -705,7 +1213,9 @@ const SCENARIOS = [
         await shows(p, 'home');
       }],
       ['placed', async (p) => {
-        await p.click('.sb-choice[data-view="section"]');
+        await homeListed(p);
+        await addFromHome(p, 'section'); // all its settings
+        await shows(p, 'section');
         await frameOf(p, 'section').locator('.ss-plugin-swatch[data-value="#e2f7ff"]').click();
         await sent(p, 1);
         await shows(p, 'section');
@@ -876,7 +1386,10 @@ const SCENARIOS = [
 ];
 
 async function run(scenario, browser) {
-  const context = await browser.newContext();
+  const shots = process.env.SHOTS;
+  const width = Number(process.env.SHOTS_WIDTH) || 400; // SHOTS_WIDTH: another panel width
+  const height = Number(process.env.SHOTS_HEIGHT) || 900; // SHOTS_HEIGHT: a taller window
+  const context = await browser.newContext(shots ? { viewport: { width, height } } : {});
   const page = await context.newPage();
   page.setDefaultTimeout(WAIT);
   const errors = [];
@@ -914,6 +1427,11 @@ async function run(scenario, browser) {
       await step(page);
       // eslint-disable-next-line no-await-in-loop
       result.steps[label] = await capture(page);
+      if (shots) {
+        mkdirSync(shots, { recursive: true });
+        // eslint-disable-next-line no-await-in-loop
+        await page.screenshot({ path: join(shots, `${scenario.name}-${label}.png`) });
+      }
     }
     if (process.env.AXE) result.axe = await axeViolations(page);
   } catch (e) {

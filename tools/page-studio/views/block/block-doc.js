@@ -15,7 +15,7 @@
  */
 
 import {
-  INSTRUMENTATION, parse, cellText, clean, escapeHtml, toClassName,
+  INSTRUMENTATION, parse, readParse, cellText, clean, escapeHtml, toClassName,
 } from '../../shared/dom.js';
 
 /** @returns {Element[]} the live document's block divs, in blockIndex order */
@@ -46,7 +46,7 @@ function describe(el) {
  */
 export function readBlock(html, blockIndex) {
   if (!Number.isInteger(blockIndex)) return null;
-  const el = liveBlocks(parse(html))[blockIndex];
+  const el = liveBlocks(readParse(html))[blockIndex]; // describe() copies it
   // a table whose name cell is still empty isn't a block yet
   return el?.classList[0] ? describe(el) : null;
 }

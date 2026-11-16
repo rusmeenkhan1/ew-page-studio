@@ -446,6 +446,25 @@ body:has(.ss-plugin) {
   line-height: 1.45;
 }
 
+/* under an ID field (usta-com D-132, showIdNote() in shared/ui.js): the link, or a warning */
+.ss-plugin .ss-plugin-id-note {
+  margin: 6px 0 0;
+  color: var(--ss-gray-700);
+  font-size: var(--ss-text-s);
+  line-height: 1.45;
+}
+
+.ss-plugin .ss-plugin-id-note[data-tone="warning"] {
+  border-radius: var(--ss-radius-field);
+  padding: 6px 8px;
+  background-color: var(--ss-warning-bg);
+  color: var(--ss-warning);
+}
+
+.ss-plugin .ss-plugin-id-note[hidden] {
+  display: none;
+}
+
 /* one choice row: the label (input + text) and, with a description, an info mark and its tooltip */
 .ss-plugin .ss-plugin-option {
   position: relative;
@@ -1025,4 +1044,15 @@ body:has(.ss-plugin) {
   to {
     transform: rotate(360deg);
   }
+}
+
+/*
+ * Inside Page Studio its home already says how to add (usta-com D-138): a view shows no intro of its own,
+ * only its badge (Add settings, Editing a section…) and settings. the Block view (it links this file)
+ * also drops its "Start here".
+ */
+.sb-embedded .ss-plugin .ss-plugin-intro .ss-plugin-lead,
+.sb-embedded .ss-plugin .ss-plugin-intro .ss-plugin-steps,
+.sb-embedded .ss-plugin .bs-start {
+  display: none;
 }

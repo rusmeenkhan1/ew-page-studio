@@ -29,7 +29,7 @@
       ]
     }
   </script>
-  <main class="ss-plugin btn-plugin">
+  <main class="ss-plugin btn-plugin" data-panel="button">
     <section class="btn-plugin-gallery" aria-labelledby="btn-plugin-title">
       <header class="ss-plugin-intro btn-plugin-intro">
         <div class="ss-plugin-title-row">
@@ -56,10 +56,50 @@
         <details class="ss-plugin-section btn-plugin-card-design" open data-card="design">
           <summary><span class="ss-plugin-section-title">Design</span><span class="ss-plugin-section-sum"></span></summary>
           <div class="ss-plugin-section-body">
+            <!-- the designs offered, as samples: pick one to switch (usta-com D-143; text and link are kept) -->
+            <!-- data-own-buttons (usta-com D-148; "*" every block since usta-com D-149): a plain link in such a block opens as
+                 "{block}'s own style" (Hero and Columns show it as a button, Cards as a link: markButton()) -->
+            <div class="btn-plugin-design-choices" role="group" aria-label="Design"
+              data-own-buttons="*"></div>
             <div class="btn-plugin-design">
               <h2 id="btn-plugin-editor-heading"></h2>
               <p class="ss-plugin-help btn-plugin-description"></p>
             </div>
+            <!-- Inside Page Studio, for a site whose designs say their look (size, fill, corners: the
+                 styles JSON or the buttons sheet), from usta-com D-166: no designs to pick; the button is its
+                 type, size, fill and corners (each its real value), the design written behind them -->
+            <div class="btn-plugin-look" hidden>
+              <fieldset class="ss-plugin-field btn-plugin-type">
+                <legend class="ss-plugin-label">Type</legend>
+                <div class="btn-plugin-canvas-options btn-plugin-chips">
+                  <label><input type="radio" name="look-type" value="button"><span>Button</span></label>
+                  <label><input type="radio" name="look-type" value="link"><span>Text link</span></label>
+                  <label class="btn-plugin-type-own" hidden><input type="radio" name="look-type" value="own"><span></span></label>
+                </div>
+              </fieldset>
+              <fieldset class="ss-plugin-field btn-plugin-size">
+                <legend class="ss-plugin-label">Size</legend>
+                <p class="ss-plugin-help">Standard is 40 px high, Medium 46 px with a 2 px border, Large 56 px.</p>
+                <div class="btn-plugin-canvas-options btn-plugin-chips">
+                  <label><input type="radio" name="look-size" value="standard"><span>Standard</span></label>
+                  <label><input type="radio" name="look-size" value="medium"><span>Medium</span></label>
+                  <label><input type="radio" name="look-size" value="large"><span>Large</span></label>
+                </div>
+              </fieldset>
+              <p class="ss-plugin-help btn-plugin-look-other" hidden></p>
+            </div>
+            <script type="application/json" class="btn-plugin-look-info">
+              {
+                "title": "Style",
+                "slight": "Slight",
+                "standard": "{name} (standard)",
+                "standardAny": "Standard",
+                "standardColours": "Standard colours",
+                "sizes": { "standard": "Standard", "medium": "Medium", "large": "Large" },
+                "corners": "{corners} corners",
+                "cornersHelp": "Square, Slight (3 px), Rounded (8 px) or Pill (fully round)."
+              }
+            </script>
             <div class="btn-plugin-stage">
               <div class="btn-plugin-preview" data-canvas="white" inert></div>
               <fieldset class="btn-plugin-canvas">
@@ -97,6 +137,16 @@
           <details class="ss-plugin-section btn-plugin-card-colours" open data-card="colours">
             <summary><span class="ss-plugin-section-title">Colours</span><span class="ss-plugin-section-sum"></span></summary>
             <div class="ss-plugin-section-body">
+              <!-- written as fill="…" (with the configuration's button-options), over the design's own (not for a text link) -->
+              <fieldset class="ss-plugin-field btn-plugin-fill">
+                <legend class="ss-plugin-label">Fill</legend>
+                <p class="ss-plugin-help">Solid: the colour fills the button. Outline: the colour is the border and the text.</p>
+                <div class="btn-plugin-canvas-options btn-plugin-chips">
+                  <label><input type="radio" name="fill" value="" checked><span>Design default</span></label>
+                  <label><input type="radio" name="fill" value="solid"><span>Solid</span></label>
+                  <label><input type="radio" name="fill" value="outline"><span>Outline</span></label>
+                </div>
+              </fieldset>
               <fieldset class="ss-plugin-field btn-plugin-colors" data-name="color">
                 <legend class="ss-plugin-label">Button colour</legend>
                 <div class="ss-plugin-swatches btn-plugin-swatches"></div>
@@ -140,6 +190,31 @@
                 </span>
                 <input id="btn-plugin-new-tab" name="new-tab" type="checkbox" role="switch">
               </label>
+              <!-- usta-com D-147: written as radius="…", over the design's own corners (not for a text link) -->
+              <fieldset class="ss-plugin-field btn-plugin-corners">
+                <legend class="ss-plugin-label">Corners</legend>
+                <p class="ss-plugin-help">The design's own, or square, a little rounded, or fully round.</p>
+                <div class="btn-plugin-canvas-options btn-plugin-chips">
+                  <label><input type="radio" name="radius" value="" checked><span>Design default</span></label>
+                  <label><input type="radio" name="radius" value="square"><span>Square</span></label>
+                  <label><input type="radio" name="radius" value="rounded"><span>Rounded</span></label>
+                  <label><input type="radio" name="radius" value="pill"><span>Pill</span></label>
+                </div>
+              </fieldset>
+            </div>
+          </details>
+
+          <!-- usta-com D-132: written as the button's id="…" option; scripts.js makes it the link's id -->
+          <details class="ss-plugin-section" open data-card="id">
+            <summary><span class="ss-plugin-section-title">ID</span><span class="ss-plugin-section-sum"></span></summary>
+            <div class="ss-plugin-section-body">
+              <div class="ss-plugin-field">
+                <label class="ss-plugin-label ss-plugin-visually-hidden" for="btn-plugin-id">ID</label>
+                <p class="ss-plugin-help" id="btn-plugin-id-hint">A name for links to this button. Letters, numbers and hyphens: spaces become hyphens.</p>
+                <input id="btn-plugin-id" name="id" type="text" autocomplete="off" spellcheck="false"
+                  placeholder="e.g. join-now" aria-describedby="btn-plugin-id-hint">
+                <p class="ss-plugin-id-note" role="status" hidden></p>
+              </div>
             </div>
           </details>
         </form>

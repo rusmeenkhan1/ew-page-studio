@@ -10,7 +10,7 @@
   <script type="module" src="/tools/page-studio/views/block/block.js"></script>
 </head>
 <body>
-  <main class="ss-plugin bs-plugin">
+  <main class="ss-plugin bs-plugin" data-panel="block">
     <header class="ss-plugin-intro">
       <div class="bs-title-row">
         <!-- the panel's icon, also the DA menu's -->
@@ -23,7 +23,8 @@
     </header>
 
     <!-- How the settings are shown, by default (generic: nothing of one site here). groups: the cards, in
-         order; a field goes in the group listing its sheet `key`, else a style or option row in the `classes`
+         order; id: the ID field every block has (from usta-com D-132: written as the block's `id-<name>` option);
+         a field goes in the group listing its sheet `key`, else a style or option row in the `classes`
          group and a property in the `properties` group. help: a field's text under its name, by `key` (a sheet
          `description` cell's own text, the part without `=`, comes first). A site changes both in the
          configuration sheet: its `cards` tab replaces the groups, its `help` tab adds texts. -->
@@ -32,12 +33,26 @@
         "groups": [
           { "label": "Style", "classes": true },
           { "label": "Visibility", "keys": ["visibility"] },
-          { "label": "Settings", "properties": true }
+          { "label": "Settings", "properties": true },
+          { "label": "ID", "keys": ["id"] }
         ],
+        "id": {
+          "label": "ID",
+          "placeholder": "e.g. join-now",
+          "link": "Link to it with #{id}, e.g. /page#{id}.",
+          "taken": "#{id} is already used by {where}. It wasn't added: pick another ID.",
+          "whereSection": "Section {n}",
+          "whereBlock": "the {block} block in Section {n}",
+          "whereButton": "the button “{label}” in Section {n}",
+          "whereBlockButton": "the button “{label}” in the {block} block, Section {n}",
+          "whereHeading": "the heading “{label}” in Section {n}",
+          "whereReserved": "the site itself (it uses this ID on every page)"
+        },
         "help": {
           "variant": "The block's look.",
           "options": "Extras for the picked style. Only the ones that work with it are shown.",
-          "visibility": "Hide the block on smaller or on larger screens (where they change is the site's choice)."
+          "visibility": "Hide the block on smaller or on larger screens (where they change is the site's choice).",
+          "id": "A name for links to this block. Letters, numbers and hyphens: spaces become hyphens."
         }
       }
     </script>
@@ -60,7 +75,7 @@
         <div class="bs-trial" role="group" aria-labelledby="bs-trial-title" hidden>
           <p class="bs-trial-title" id="bs-trial-title">Not added yet</p>
           <p class="bs-trial-text">It's in the page so you can see it. Set its style, layout and content, then choose
-            Add block. Choosing another block above swaps it.</p>
+            Add block.<span class="bs-trial-swap"> Choosing another block above swaps it.</span></p>
           <div class="bs-trial-actions">
             <button type="button" class="bs-trial-keep ss-plugin-keep">Add block</button>
             <button type="button" class="bs-trial-remove ss-plugin-remove">Cancel</button>

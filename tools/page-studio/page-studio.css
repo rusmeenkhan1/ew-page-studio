@@ -1,6 +1,7 @@
 /*
- * Page Studio: the header, the path and the Add here home, in the views' look
- * (shared/ui.css: tokens and type); the three views fill the rest in frames.
+ * Page Studio: the Properties rail, + Add, the selected item and the inspector's parts, in the
+ * views' look (shared/ui.css: tokens and type); the three views are parts of this page (from
+ * usta-com D-141). Check setup is a frame of its own.
  */
 .ss-plugin.sb-shell {
   --builder-icon-pick: var(--ss-accent);
@@ -13,14 +14,99 @@
 }
 
 .sb-shell .sb-head {
+  position: relative;
   flex: none;
-  padding: 16px 16px 10px;
   border-bottom: 1px solid var(--ss-gray-200);
   background-color: var(--ss-gray-25);
 }
 
+/*
+ * The rail's title bar, like Universal Editor's (usta-com D-145): Back, Properties, + Add — all on the left
+ * (usta-com D-151): DA's panel area can be wider than what shows, so nothing important sits on the right.
+ */
+.sb-shell .sb-rail {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 12px 6px 16px;
+}
+
+.sb-shell .sb-rail-title {
+  flex: none;
+  margin: 0;
+  font-size: var(--ss-text-l);
+  font-weight: 700;
+}
+
+.sb-shell .sb-add-open {
+  min-height: 32px;
+  border: 1px solid var(--ss-gray-300);
+  border-radius: 16px;
+  padding: 4px 14px;
+  background-color: var(--ss-gray-25);
+  color: var(--ss-gray-900);
+  font: inherit;
+  font-size: var(--ss-text-l);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sb-shell .sb-add-open:hover {
+  background-color: var(--ss-gray-75);
+}
+
+.sb-shell .sb-add-open[aria-expanded="true"] {
+  border-color: var(--ss-accent);
+  background-color: var(--ss-accent-soft);
+  color: var(--ss-accent-hover);
+}
+
+.sb-shell .sb-add-open:focus-visible {
+  outline: 2px solid var(--ss-accent);
+  outline-offset: 2px;
+}
+
+/* what is selected: its icon, its name, where it is */
+.sb-shell .sb-identity {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid var(--ss-gray-200);
+  padding: 12px 16px;
+}
+
+.sb-shell .sb-identity[hidden] {
+  display: none;
+}
+
+.sb-shell .sb-identity-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background-color: var(--ss-accent-soft);
+  color: var(--ss-accent);
+}
+
+.sb-shell .sb-identity-text {
+  min-width: 0;
+}
+
+.sb-shell .sb-identity-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
 .sb-shell .sb-back {
-  margin-left: auto;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 32px;
   border: 1px solid var(--ss-gray-300);
   border-radius: var(--ss-radius-pill);
   padding: 4px 12px;
@@ -30,6 +116,20 @@
   font-size: var(--ss-text-m);
   font-weight: 700;
   cursor: pointer;
+}
+
+.sb-shell .sb-back::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-bottom: 2px solid currentcolor;
+  border-left: 2px solid currentcolor;
+  transform: rotate(45deg);
+}
+
+.sb-shell .sb-back:focus-visible {
+  outline: 2px solid var(--ss-accent);
+  outline-offset: 2px;
 }
 
 .sb-shell .sb-back:hover {
@@ -45,7 +145,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px 6px;
-  margin: 8px 0 0;
+  margin: 2px 0 0;
   padding: 0;
   list-style: none;
   color: var(--ss-gray-700);
@@ -79,7 +179,8 @@
 
 /* the cursor's section settings, under the path */
 .sb-shell .sb-context {
-  margin-top: 4px;
+  margin: 0;
+  padding: 0 16px 10px 64px;
   color: var(--ss-gray-700);
   font-size: var(--ss-text-s);
 }
@@ -88,11 +189,13 @@
   display: none;
 }
 
-/* the Add here home */
+
+/* the Add here home (usta-com D-131; one Add card since usta-com D-143): the card, then the tips */
 .sb-shell .sb-home {
   flex: 1;
   overflow: auto;
   padding: 16px;
+  background-color: var(--ss-gray-25);
 }
 
 .sb-shell .sb-home[hidden] {
@@ -103,51 +206,599 @@
   margin-bottom: 12px;
 }
 
-.sb-shell .sb-choices {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0 20px;
+/* the line icons (home-icons.svg): stroked in the text colour */
+.sb-shell .sb-icon {
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.sb-shell .sb-choice {
+/* nothing selected (usta-com D-145): what to click, and + Add */
+.sb-shell .sb-empty {
   display: grid;
-  gap: 2px;
-  border: 0;
-  border-radius: var(--ss-radius-card);
-  padding: 12px 14px;
+  justify-items: start;
+  gap: 8px;
+  max-width: 420px;
+  margin: 16px 0 0;
+}
+
+.sb-shell .sb-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: var(--ss-accent-soft);
+  color: var(--ss-accent);
+}
+
+.sb-shell .sb-empty h2 {
+  margin: 4px 0 0;
+  font-size: 16px;
+}
+
+.sb-shell .sb-empty p {
+  margin: 0;
+  color: var(--ss-gray-700);
+  font-size: var(--ss-text-m);
+  line-height: 1.5;
+}
+
+.sb-shell .sb-add-open.sb-add-open-big {
+  margin-top: 8px;
+  border-color: var(--ss-accent);
+  padding: 6px 20px;
+  background-color: var(--ss-accent);
+  color: var(--ss-gray-25);
+}
+
+.sb-shell .sb-add-open.sb-add-open-big:hover {
+  background-color: var(--ss-accent-hover);
+}
+
+/* + Add's menu (usta-com D-145): a search, then the blocks, a button and section settings, with icons */
+.sb-shell .sb-add-menu {
+  position: absolute;
+  top: 46px;
+  left: 12px;
+  z-index: 20;
+  width: min(360px, calc(100% - 24px));
+  max-height: min(70vh, 560px);
+  overflow: auto;
+  border: 1px solid var(--ss-gray-200);
+  border-radius: 8px;
+  padding: 8px;
   background-color: var(--ss-gray-25);
-  box-shadow: var(--ss-shadow-card);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+}
+
+.sb-shell .sb-add-menu[hidden] {
+  display: none;
+}
+
+.sb-shell .sb-menu-find {
+  position: relative;
+}
+
+.sb-shell .sb-menu-find .sb-icon {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  color: var(--ss-gray-700);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.sb-shell .sb-menu-find input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 32px;
+  border: 1px solid var(--ss-gray-300);
+  border-radius: 8px;
+  padding: 4px 10px 4px 32px;
+  background-color: var(--ss-gray-25);
+  color: var(--ss-gray-900);
+  font: inherit;
+  font-size: var(--ss-text-l);
+}
+
+.sb-shell .sb-menu-find input:focus-visible {
+  outline: 2px solid var(--ss-accent);
+  outline-offset: 1px;
+}
+
+.sb-shell .sb-menu-lead {
+  margin: 6px 4px 0;
+  color: var(--ss-gray-700);
+  font-size: var(--ss-text-s);
+}
+
+.sb-shell .sb-menu-group {
+  margin: 12px 8px 4px;
+  color: var(--ss-gray-700);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* the Blocks group folds (usta-com D-161): its title is the button */
+.sb-shell .sb-menu-group-fold {
+  margin: 8px 4px 0;
+}
+
+.sb-shell .sb-menu-fold {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.sb-shell .sb-menu-fold:hover {
+  background: var(--ss-gray-75);
+}
+
+.sb-shell .sb-menu-fold:focus-visible {
+  outline: 2px solid var(--ss-accent);
+  outline-offset: 1px;
+}
+
+.sb-shell .sb-menu-count {
+  font-weight: 400;
+}
+
+.sb-shell .sb-menu-chevron {
+  width: 7px;
+  height: 7px;
+  margin: -3px 2px 0 auto;
+  border-right: 1.5px solid currentcolor;
+  border-bottom: 1.5px solid currentcolor;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.sb-shell .sb-menu-fold[aria-expanded="true"] .sb-menu-chevron {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+
+.sb-shell .sb-menu-group[hidden],
+.sb-shell .sb-menu-list[hidden],
+.sb-shell .sb-menu-list li[hidden] {
+  display: none;
+}
+
+.sb-shell .sb-menu-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sb-shell .sb-menu-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: none;
   color: var(--ss-gray-900);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.sb-shell .sb-choice:hover {
-  box-shadow: 0 0 0 1px var(--ss-accent), 0 1px 2px rgb(0 0 0 / 5%);
+.sb-shell .sb-menu-item:hover,
+.sb-shell .sb-menu-item:focus-visible {
+  background-color: var(--ss-gray-75);
 }
 
-.sb-shell .sb-choice-title {
+.sb-shell .sb-menu-item:focus-visible {
+  outline: 2px solid var(--ss-accent);
+  outline-offset: -2px;
+}
+
+.sb-shell .sb-menu-icon {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background-color: var(--ss-gray-75);
+  color: var(--ss-gray-900);
+}
+
+.sb-shell .sb-menu-item:hover .sb-menu-icon {
+  background-color: var(--ss-accent-soft);
+  color: var(--ss-accent);
+}
+
+.sb-shell .sb-menu-name {
+  font-size: var(--ss-text-l);
+  font-weight: 600;
+}
+
+.sb-shell .sb-menu-text {
+  grid-column: 2;
+  color: var(--ss-gray-700);
+  font-size: var(--ss-text-s);
+}
+
+.sb-shell .sb-menu-loading,
+.sb-shell .sb-menu-none {
+  margin: 8px;
+  color: var(--ss-gray-700);
+  font-size: var(--ss-text-m);
+}
+
+.sb-shell .sb-menu-none:empty {
+  display: none;
+}
+
+.sb-shell .sb-home > .ss-plugin-status:empty {
+  display: none;
+}
+
+/* the panels (usta-com D-141: parts of this page): the shown one fills the rest of the height and scrolls */
+.sb-shell .sb-views {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.sb-shell .sb-views[hidden] {
+  display: none;
+}
+
+.sb-shell .sb-view {
+  min-width: 0;
+}
+
+.sb-shell .sb-view[hidden] {
+  display: none;
+}
+
+/*
+ * One page (usta-com D-141): the three panels are parts of this page, and the site CSS is linked for the
+ * real button previews. It also styles bare elements and `main > div`: reset here for the whole
+ * panel, as buttons.css does for the Buttons panel alone.
+ */
+.ss-plugin.sb-shell > .sb-views {
+  margin: 0;
+}
+
+.sb-shell :is(h1, h2, h3, h4, h5, h6) {
+  font-family: inherit;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: normal;
+  scroll-margin: 0;
+}
+
+.sb-shell header {
+  min-height: 0;
+}
+
+.sb-shell fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.sb-shell legend {
+  padding: 0;
+}
+
+/* a panel fills its place, not the window; its footer sticks to the bottom of the scrolling views */
+.sb-shell .sb-view > .ss-plugin {
+  min-height: 100%;
+}
+
+/* the Buttons editor: in the page's flow, not over the whole window; Page Studio's home is its gallery */
+.sb-shell .btn-plugin .btn-plugin-gallery {
+  display: none;
+}
+
+.sb-shell .btn-plugin .btn-plugin-editor {
+  position: static;
+  background-color: var(--ss-gray-25);
+  margin: -16px -16px 0;
+  transform: none;
+  visibility: visible;
+  transition: none;
+}
+
+.sb-shell .btn-plugin .btn-plugin-editor-body {
+  overflow: visible;
+}
+
+.sb-shell .btn-plugin .btn-plugin-editor-foot {
+  position: sticky;
+  bottom: 0;
+}
+
+.sb-shell .btn-plugin .btn-plugin-editor:not(.is-open) {
+  display: none;
+}
+
+/*
+ * The inspector (usta-com D-142): the parts for the cursor's spot, stacked: each a title that opens or
+ * folds it (not shown when there is one part), then the part.
+ */
+.sb-shell .sb-part-title {
+  margin: 0;
+  font-size: inherit;
+}
+
+.sb-shell .sb-part.is-single > .sb-part-title {
+  display: none;
+}
+
+.sb-shell .sb-part-toggle {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-bottom: 1px solid var(--ss-gray-200);
+  border-radius: 0;
+  padding: 0 16px;
+  background-color: var(--ss-gray-25);
+  color: var(--ss-gray-900);
+  font: inherit;
+  font-size: var(--ss-text-l);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sb-shell .sb-part-toggle:focus-visible {
+  outline: 2px solid var(--ss-accent);
+  outline-offset: 2px;
+}
+
+.sb-shell .sb-part-toggle:hover {
+  color: var(--ss-accent-hover);
+}
+
+.sb-shell .sb-part-toggle::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 0 auto;
+  border-right: 2px solid currentcolor;
+  border-bottom: 2px solid currentcolor;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.sb-shell .sb-part-toggle[aria-expanded="true"]::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.sb-shell .sb-part-sum:not(:empty) {
+  border-radius: var(--ss-radius-pill);
+  padding: 1px 8px;
+  background-color: var(--ss-gray-75);
+  color: var(--ss-gray-700);
+  font-size: var(--ss-text-s);
+}
+
+.sb-shell .sb-part-body[hidden] {
+  display: none;
+}
+
+/* stacked, only the part the cursor is on keeps its footer at the bottom of the view */
+.sb-shell .sb-part:not(.is-single) > .sb-part-body > .ss-plugin {
+  min-height: 0;
+  padding-top: 10px;
+}
+
+.sb-shell .sb-part:not(.is-focus) .ss-plugin-foot {
+  position: static;
+}
+
+/* the buttons of the cursor's block */
+.sb-shell .sb-block-buttons {
+  display: grid;
+  gap: 6px;
+  margin: 8px 16px 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.sb-shell .sb-block-button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--ss-gray-200);
+  border-radius: var(--ss-radius-field);
+  padding: 8px 12px;
+  background-color: var(--ss-gray-25);
+  color: var(--ss-gray-900);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sb-shell .sb-block-button:hover,
+.sb-shell .sb-block-button[aria-current="true"] {
+  box-shadow: 0 0 0 2px var(--ss-accent), 0 1px 2px rgb(0 0 0 / 5%);
+}
+
+.sb-shell .sb-block-button:focus-visible {
+  outline: 2px solid var(--ss-accent);
+  outline-offset: 2px;
+}
+
+.sb-shell .sb-block-button-label {
   font-weight: 700;
 }
 
-.sb-shell .sb-choice-text {
+.sb-shell .sb-block-button-about {
+  grid-row: 2;
+  color: var(--ss-gray-700);
+  font-size: var(--ss-text-s);
+  overflow-wrap: anywhere;
+}
+
+.sb-shell .sb-block-button-go {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  color: var(--ss-accent-hover);
+  font-size: var(--ss-text-m);
+  font-weight: 700;
+}
+
+.sb-shell .sb-block-button[aria-current="true"] .sb-block-button-go {
+  visibility: hidden;
+}
+
+/* the cursor's section: its settings in words, and how to change them */
+.sb-shell .sb-section-settings,
+.sb-shell .sb-section-none {
+  display: grid;
+  gap: 4px;
+  margin: 8px 16px 0;
+  border: 1px solid var(--ss-gray-200);
+  border-radius: 8px;
+  padding: 12px 14px;
+  background-color: var(--ss-gray-25);
+}
+
+/* no settings: the line instead of the list (both are grids, so `hidden` needs saying) */
+.sb-shell .sb-section-none {
+  font-weight: 700;
+}
+
+.sb-shell .sb-section-settings[hidden],
+.sb-shell .sb-section-none[hidden] {
+  display: none;
+}
+
+.sb-shell .sb-section-settings div {
+  display: flex;
+  gap: 8px;
+}
+
+.sb-shell .sb-section-settings dt {
+  min-width: 120px;
+  color: var(--ss-gray-700);
+}
+
+.sb-shell .sb-section-settings dt:empty {
+  display: none;
+}
+
+.sb-shell .sb-section-settings dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.sb-shell .sb-section-hint {
+  margin: 8px 16px 16px;
   color: var(--ss-gray-700);
   font-size: var(--ss-text-m);
 }
 
-.sb-shell .sb-hints {
-  margin: 6px 0 12px;
-  padding-left: 18px;
-  color: var(--ss-gray-700);
-  font-size: var(--ss-text-m);
+/* the header names the item (usta-com D-145), so a panel's own badge goes, alone or stacked; stacked, the block's name card too */
+.sb-shell .sb-part .ss-plugin-intro,
+.sb-shell .sb-part .btn-plugin-editor-head,
+.sb-shell .sb-part:not(.is-single) .bs-plugin:has(.bs-mode[data-mode="edit"]) .bs-block-card {
+  display: none;
 }
 
-.sb-shell .sb-hints li + li {
-  margin-top: 4px;
+/*
+ * The properties, like Universal Editor's (usta-com D-145): white, each part's settings as flat folding
+ * sections with thin dividers (no floating cards); the part the cursor is on is named in the header.
+ */
+.ss-plugin.sb-shell .sb-views,
+.ss-plugin.sb-shell .sb-views .sb-part-body > .ss-plugin {
+  background-color: var(--ss-gray-25);
 }
 
-/* Check setup: a link-like button under the hints, for whoever sets the site up */
+.ss-plugin.sb-shell .sb-part > .sb-part-body > .ss-plugin {
+  padding: 0 16px;
+}
+
+.sb-shell .sb-part.is-focus > .sb-part-title {
+  display: none;
+}
+
+.sb-shell .sb-views .ss-plugin-section,
+.sb-shell .sb-views details.ss-plugin-more {
+  border-bottom: 1px solid var(--ss-gray-200);
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.sb-shell .sb-views .ss-plugin-section > summary,
+.sb-shell .sb-views details.ss-plugin-more > summary {
+  min-height: 44px;
+  border-radius: 0;
+  padding: 0;
+}
+
+.sb-shell .sb-views .ss-plugin-section > summary:hover,
+.sb-shell .sb-views details.ss-plugin-more > summary:hover {
+  background-color: transparent;
+  color: var(--ss-accent-hover);
+}
+
+.sb-shell .sb-views .bs-fields,
+.sb-shell .sb-views .ss-plugin-fields,
+.sb-shell .sb-views .btn-plugin-form,
+.sb-shell .sb-views .btn-plugin-editor-body {
+  gap: 0;
+}
+
+.sb-shell .sb-views .btn-plugin-editor-body {
+  padding: 0 16px 16px;
+}
+
+/* the design switch shows the picked design: its name under it is read, not shown (its line stays) */
+.sb-shell .btn-plugin .btn-plugin-design h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* a part that took the focus after a pick (focusPart(), usta-com D-164): no ring on the whole part */
+.sb-shell .sb-view[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Check setup: a link-like button under the empty state, for whoever sets the site up */
 .sb-shell .sb-tools {
   margin: 0 0 12px;
   font-size: var(--ss-text-m);
@@ -172,23 +823,14 @@
   outline-offset: 2px;
 }
 
-/* the panel frames: the shown one fills the rest of the height and scrolls on its own */
-.sb-shell .sb-views {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
-.sb-shell .sb-views[hidden] {
-  display: none;
-}
-
-.sb-shell .sb-view {
-  flex: 1;
+/* Check setup's frame fills the views' area (its page scrolls on its own) */
+.sb-shell .sb-frame {
+  display: block;
   width: 100%;
+  height: 100%;
   border: 0;
 }
 
-.sb-shell .sb-view[hidden] {
+.sb-shell .sb-frame[hidden] {
   display: none;
 }

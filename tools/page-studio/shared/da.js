@@ -119,24 +119,15 @@ function createHost() {
 }
 
 /**
- * Page Studio (tools/plugins/style-builder) shows the three panels in frames of its own
- * page (same origin): a panel there uses its host, so DA sees one panel. A panel opened on
- * its own (its parent is DA, another origin) has its own host.
+ * One host per page: Page Studio's page holds the three views as parts (from usta-com D-141),
+ * which share it, so DA sees one panel; a view opened on its own has its own.
  */
-function findHost() {
-  try {
-    const parent = window.parent !== window && window.parent.pageStudioHost;
-    if (parent) return { host: parent, embedded: true };
-  } catch { /* the parent is DA: another origin */ }
-  window.pageStudioHost ||= createHost();
-  return { host: window.pageStudioHost, embedded: false };
-}
+window.pageStudioHost ||= createHost();
+const host = window.pageStudioHost;
 
-const { host, embedded } = findHost();
-
-/** The panel is shown inside Page Studio (its own title is hidden there). */
-export const isEmbedded = embedded;
-if (embedded) document.documentElement.classList.add('sb-embedded');
+/** The view is shown inside Page Studio (a part of its page, `html.sb-inline`). */
+export const isEmbedded = document.documentElement.classList.contains('sb-inline');
+if (isEmbedded) document.documentElement.classList.add('sb-embedded');
 
 /**
  * The DA App SDK, or null outside the DA editor (it only resolves there; after `ms` the panel
@@ -283,27 +274,29 @@ export async function watchSaved(read, check, current = () => true) {
 
 /**
  * Waits for the live document to change: next() resolves with the next live document other
- * than `html` (null after `ms`); the panel's live-document listener calls notify().
+ * than `html` (null after `ms`); the panel's live-document listener calls notify(). Several
+ * can wait at once, each with its own time limit.
  */
 export function liveWaiter() {
-  let waiting = null;
+  const waiting = new Set();
   return {
     next(html, ms = 3000) {
       return new Promise((resolve) => {
-        const timer = setTimeout(() => {
-          waiting = null;
-          resolve(null);
-        }, ms);
-        waiting = (next) => {
+        const waiter = (next) => {
           if (next === html) return;
-          clearTimeout(timer);
-          waiting = null;
+          clearTimeout(waiter.timer);
+          waiting.delete(waiter);
           resolve(next);
         };
+        waiter.timer = setTimeout(() => {
+          waiting.delete(waiter);
+          resolve(null);
+        }, ms);
+        waiting.add(waiter);
       });
     },
     notify(html) {
-      waiting?.(html);
+      [...waiting].forEach((waiter) => waiter(html));
     },
   };
 }
