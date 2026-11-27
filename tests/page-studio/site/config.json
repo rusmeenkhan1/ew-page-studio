@@ -8,8 +8,8 @@
   ]
  },
  "library": {
-  "total": 5,
-  "limit": 5,
+  "total": 2,
+  "limit": 2,
   "offset": 0,
   "data": [
    {
@@ -23,24 +23,6 @@
     "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks.json",
     "experience": "",
     "icon": ""
-   },
-   {
-    "title": "Page Studio: Block view",
-    "path": "/tools/page-studio/views/block/block.html",
-    "experience": "",
-    "icon": "/tools/page-studio/views/block/block.svg"
-   },
-   {
-    "title": "Page Studio: Button view",
-    "path": "/tools/page-studio/views/button/button.html",
-    "experience": "",
-    "icon": "/tools/page-studio/views/button/button.svg"
-   },
-   {
-    "title": "Page Studio: Section view",
-    "path": "/tools/page-studio/views/section/section.html",
-    "experience": "",
-    "icon": "/tools/page-studio/views/section/section.svg"
    }
   ]
  },

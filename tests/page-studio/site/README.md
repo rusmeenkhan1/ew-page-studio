@@ -7,7 +7,7 @@ against this repository's own blocks. `tests/` is in `.hlxignore`: none of it is
 | Path | What it is |
 |---|---|
 | `da/` | The DA files, at their DA paths (`da/index.html` is `/index`) |
-| `config.json` | The site's DA config: the `library` rows (Page Studio, Blocks, the three views on their own) |
+| `config.json` | The site's DA config: the `library` rows (Page Studio, Blocks) |
 | `upload.mjs` | Compares DA with `da/`, or uploads `da/` (and the config) to DA |
 
 ## What is in it

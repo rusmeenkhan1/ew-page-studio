@@ -494,7 +494,9 @@
   scroll-margin: 0;
 }
 
+/* the site CSS gives `header` a fixed height (the boilerplate's nav height): the rail's would cut its content */
 .sb-shell header {
+  height: auto;
   min-height: 0;
 }
 

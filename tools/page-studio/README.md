@@ -13,7 +13,7 @@ site's code renders (see [What Page Studio writes](#what-page-studio-writes)).
 | Part | Path |
 |---|---|
 | Page Studio (the panel DA opens) | `tools/page-studio/page-studio.html` |
-| Block view (also a panel on its own) | `tools/page-studio/views/block/block.html` |
+| Block view | `tools/page-studio/views/block/block.html` |
 | Button view | `tools/page-studio/views/button/button.html` |
 | Section view | `tools/page-studio/views/section/section.html` |
 | Check view (Check setup) | `tools/page-studio/views/check/check.html` |
@@ -74,8 +74,8 @@ DA config of the site (`https://da.live/config#/{org}/{site}/`) → `library` sh
   version can be pinned with a release branch, e.g. `https://v1--ew-page-studio--rusmeenkhan1.aem.live/…`).
 - **This repository's own site** may use the relative path `/tools/page-studio/page-studio.html` (then
   `?ref=<branch>` in DA picks the branch).
-- The three views can be registered on their own too (`…/views/block/block.html`, etc.), e.g. while authors
-  move over.
+- Register only Page Studio: it holds the Block, Button and Section views. Don't add the views' own pages
+  (`…/views/block/block.html`, etc.) as extensions too; they are the parts Page Studio loads.
 
 ### 2. The sheets (in the site's DA)
 
