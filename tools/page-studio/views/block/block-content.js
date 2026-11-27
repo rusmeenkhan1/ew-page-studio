@@ -60,7 +60,35 @@ function partOf(el) {
   return { kind: 'rich', el };
 }
 
-const cellKey = (cell) => (cell.children[0]?.textContent || '').trim().toLowerCase()
+// what stands on its own in a cell; anything else (text, links, marks, br) is inline
+const BLOCK_LEVEL = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'DIV', 'TABLE',
+  'BLOCKQUOTE', 'PRE', 'HR', 'PICTURE', 'IMG']);
+
+/**
+ * Text written straight into a cell (DA keeps a one-line cell as `<div>Question?</div>`, and
+ * `<div>Pri id <a>veniam</a>?</div>`) goes in a paragraph, as the editor shows it, so it is one
+ * text part rather than nothing (or only its link). Only the working copy changes; the page gets
+ * the paragraph with the author's next change to the block.
+ */
+function wrapLooseText(cell) {
+  let run = [];
+  const flush = () => {
+    if (run.some(meaningful)) {
+      const p = cell.ownerDocument.createElement('p');
+      run[0].before(p);
+      p.append(...run);
+    }
+    run = [];
+  };
+  [...cell.childNodes].forEach((node) => {
+    if (node.nodeType === 1 && BLOCK_LEVEL.has(node.tagName)) flush();
+    else if (node.nodeType === 1 || node.nodeType === 3) run.push(node);
+  });
+  flush();
+}
+
+// the whole cell's text: a key is often loose text in its cell (`<div>title-size</div>`)
+const cellKey = (cell) => cell.textContent.trim().toLowerCase()
   .replace(/[^0-9a-z]+/g, '-')
   .replace(/^-|-$/g, ''); // runs are one `-` by now
 
@@ -73,6 +101,10 @@ export function readContent(el, propKeys = [], forceList = false) {
   const props = new Set(propKeys.map((k) => k.toLowerCase().replace(/[^0-9a-z]+/g, '-')));
   const rows = [...el.children]
     .filter((row) => !(row.children.length === 2 && props.has(cellKey(row.children[0]))))
+    .map((row) => {
+      [...row.children].forEach(wrapLooseText);
+      return row;
+    })
     .map((row) => ({
       el: row,
       cells: [...row.children].map((cell) => ({
@@ -81,8 +113,9 @@ export function readContent(el, propKeys = [], forceList = false) {
       })),
     }));
   // one shape: the same number of cells, each starting with the same kind of part (an empty
-  // cell fits any: a news card without an image is still a card)
-  const first = (cell) => cell.parts[0]?.kind || '';
+  // cell fits any: a news card without an image is still a card; a text with a link in it is
+  // still a text: an accordion question with a link is still a question)
+  const first = (cell) => (cell.parts[0]?.kind === 'rich' ? 'text' : cell.parts[0]?.kind || '');
   const same = (x, y) => !first(x) || !first(y) || first(x) === first(y);
   const fits = (a, b) => a.cells.length === b.cells.length
     && a.cells.every((cell, i) => same(cell, b.cells[i]));
