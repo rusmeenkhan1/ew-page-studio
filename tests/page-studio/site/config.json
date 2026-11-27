@@ -13,23 +13,32 @@
   "offset": 0,
   "data": [
    {
-    "title": "Page Studio",
-    "path": "/tools/page-studio/page-studio.html",
-    "experience": "",
-    "icon": "/tools/page-studio/page-studio.svg"
-   },
-   {
     "title": "Blocks",
     "path": "https://content.da.live/rusmeenkhan1/ew-page-studio/.da/library/blocks.json",
     "experience": "",
     "icon": ""
+   },
+   {
+    "title": "Page Studio",
+    "path": "/tools/page-studio/page-studio.html",
+    "experience": "",
+    "icon": "/tools/page-studio/page-studio.svg"
    }
   ]
  },
  ":names": [
   "data",
-  "library"
+  "library",
+  "flags"
  ],
  ":version": 3,
- ":type": "multi-sheet"
+ ":type": "multi-sheet",
+ "flags": {
+  "data": [
+   {
+    "key": "ew.enabled",
+    "value": "true"
+   }
+  ]
+ }
 }
